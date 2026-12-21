@@ -267,3 +267,13 @@ dates.
   skipped.
 - `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
   **BUILD SUCCESSFUL, 1m 11.925s** after the two test corrections.
+- Test fixes were committed as `1ac8cdf Fix Karate and Kafka integration test assertions`.
+
+## Local Git Hook Setup
+
+- Added `.githooks/pre-commit` to run
+  `sh ./gradlew --no-daemon spotlessCheck checkstyleMain checkstyleTest`.
+- Configured this clone with
+  `git config --local core.hooksPath .githooks`; this setting is not committed.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 1m 20.910s**. Spotless and
+  main/test Checkstyle passed.
