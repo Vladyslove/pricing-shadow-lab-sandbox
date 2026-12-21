@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "name": "PriceUpdateEvent",
+  "namespace": "com.lab.pricing.events",
+  "fields": [
+    {"name": "eventId", "type": "string"},
+    {"name": "sku", "type": "string"},
+    {"name": "amount", "type": "string"},
+    {"name": "currency", "type": "string"},
+    {"name": "version", "type": "long"},
+    {"name": "occurredAt", "type": "string"}
+  ]
+}

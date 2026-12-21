@@ -144,3 +144,44 @@ dates.
   — **BUILD SUCCESSFUL, 30.331s**, all tasks UP-TO-DATE; Gradle did not rerun
   the tests. The two Docker-backed contract tests remain skipped, so Karate
   execution with the committed configuration is not verified here.
+
+## Stage B4 — Kafka and Avro
+
+### Tests-first commit
+
+- Commit: `d653ff5 Stage B4: define Kafka and Avro behavior with tests`.
+- Tests: Avro decimal-safe round trip and validation; version-guarded database
+  upserts; duplicate/out-of-order handling through the Kafka listener.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.events.PriceUpdateAvroCodecTest --tests com.lab.pricing.events.PriceUpdateIntegrationTest`
+  — **FAILED, 47.163s**. With B4 production sources withheld, test compilation
+  reported unresolved event types, as expected.
+- The same command with implementation sources present:
+  **BUILD SUCCESSFUL, 50.370s**; three codec tests passed and the two
+  Docker-backed integration tests were skipped. The root JaCoCo report ran as
+  the test finalizer.
+- `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 36.299s**.
+- SpotBugs and the root coverage gate were not run for this tests-only commit.
+
+### Implementation commit
+
+- Commit title: `Stage B4: implement versioned Kafka price updates with Avro`.
+- Added the Avro event schema/codec, validated event model, Kafka listener and
+  configuration, and a database upsert that ignores duplicate or stale
+  versions. Kafka ingestion is off by default and can be configured by
+  environment. The existing V2 migration already supplies the required
+  `product_price` columns; no migration was needed. ADR 0007 is accepted.
+- Targeted command:
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.events.PriceUpdateAvroCodecTest --tests com.lab.pricing.events.PriceUpdateIntegrationTest`
+  — **BUILD SUCCESSFUL, 38.171s**; three codec tests passed and both
+  Docker-backed integration tests were skipped because Testcontainers could
+  not find Docker. The root JaCoCo report ran; a root coverage-verification
+  gate is not configured.
+- Quality command:
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 1m 17.088s**. Root Checkstyle and SpotBugs tasks passed;
+  Spotless passed (UP-TO-DATE). Pricing-core tests and its JaCoCo coverage gate
+  passed (UP-TO-DATE). Root tests were excluded because the focused B4 tests
+  ran separately.
+- CI was not run; this reconstructed repository has no remote configured.

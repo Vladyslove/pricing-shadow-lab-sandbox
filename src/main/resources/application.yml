@@ -3,6 +3,15 @@ spring:
     url: ${PRICING_DB_URL:jdbc:postgresql://localhost:5432/pricing}
     username: ${PRICING_DB_USER}
     password: ${PRICING_DB_PASSWORD}
+  kafka:
+    bootstrap-servers: ${PRICING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${PRICING_KAFKA_CONSUMER_GROUP:pricing-service}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
   flyway:
     enabled: true
   jpa:
@@ -13,3 +22,7 @@ spring:
       hibernate:
         envers:
           audit_table_suffix: _aud
+pricing:
+  kafka:
+    enabled: ${PRICING_KAFKA_ENABLED:false}
+    topic: ${PRICING_KAFKA_TOPIC:price-updates}
