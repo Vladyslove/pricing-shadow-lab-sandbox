@@ -1,0 +1,20 @@
+# Architecture Decision Records
+
+ADRs record why an architectural decision was made, its trade-offs, and
+whether it still applies. Each curated commit adds or updates the ADR for its
+roadmap milestone. These records do not imply production deployment.
+
+- [ADR 0001: Keep the learning lab self-contained](0001-project-foundation.md)
+- [ADR 0002: Model money and rounding explicitly](0002-money-and-rounding.md)
+- [ADR 0003: Preserve and replace pricing behavior deliberately](0003-pricing-rules.md)
+- [ADR 0004: Compare shadow results without changing the served price](0004-shadow-comparison.md)
+- [ADR 0005: Persist calculation history separately from entity revisions](0005-persistence-and-audit.md)
+- [ADR 0006: Keep REST and GraphQL contracts distinct](0006-rest-and-graphql.md)
+- [ADR 0007: Version Kafka events with Avro](0007-kafka-avro.md)
+- [ADR 0008: Reconcile pricing as an offline batch](0008-batch-reconciliation.md)
+- [ADR 0009: Make CI the quality-gate entry point](0009-gitlab-ci.md)
+- [ADR 0010: Generate OpenAPI from the REST implementation](0010-openapi.md)
+- [ADR 0011: Keep a modular monolith with a pure pricing core](0011-modular-monolith.md)
+- [ADR 0012: Read shared runtime routing configuration from PostgreSQL](0012-postgresql-runtime-routing.md)
+- [ADR 0013: Use Micrometer observations and OTLP](0013-micrometer-otlp-observability.md)
+- [ADR 0014: Keep cloud delivery declarative and cost bounded](0014-cloud-delivery.md)

@@ -1,0 +1,10 @@
+.gradle/
+build/
+.idea/
+*.iml
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log

@@ -1,0 +1,125 @@
+# Pricing Shadow Lab
+
+A Java 21 / Spring Boot learning project for exploring reliable changes to
+pricing logic: exact decimal calculations, legacy-behavior characterization,
+shadow comparison, runtime routing, and gradual delivery.
+
+This is a personal pet project. It is not a production pricing service, is not
+connected to real customers or transactions, and does not claim production
+migration experience. It contains no customer-specific source documents and is
+not affiliated with any company, sports team, or marketplace.
+
+The commit history is a curated sequence of functional learning milestones
+reconstructed from the project snapshot. Commit dates are the dates this public
+history was assembled, not claims about the original development timeline.
+
+Some examples may use RM (Real Madrid) and GSW (Golden State Warriors) as
+playful placeholder labels. This project is not affiliated with either team.
+
+## What It Demonstrates
+
+- A pure-Java `pricing-core` Gradle subproject for money, pricing, migration,
+  shadow comparison, and FX concerns.
+- Explicit decimal rounding, currency handling, tax modes, discounts, FX quotes,
+  audit records, and deterministic shadow comparisons.
+- A Spring Boot application with REST/OpenAPI, GraphQL, PostgreSQL/Flyway,
+  Envers, Kafka/Avro, and Spring Batch examples.
+- PostgreSQL-backed bucket routing and a shared kill switch in the current
+  application prototype.
+- Micrometer observations, Actuator metrics, OTLP tracing configuration, and
+  optional Datadog Agent configuration.
+- Docker and Kubernetes/Kustomize/Argo CD deployment examples, plus a
+  cost-bounded Terraform Aurora module.
+
+## Architecture
+
+```text
+REST / GraphQL / PostgreSQL / Kafka / Batch adapters
+                         |
+                         v
+                    pricing-core
+```
+
+The root Gradle project is the Spring Boot application. `pricing-core` contains
+framework-independent pricing and shadow logic. The repository currently
+targets one deployable application; Kubernetes and cloud manifests are
+learning examples, not evidence of a verified production deployment.
+
+See [`docs/architecture.md`](docs/architecture.md),
+[`docs/roadmap.md`](docs/roadmap.md),
+[`docs/glossary.md`](docs/glossary.md), and the
+[`docs/adr`](docs/adr/README.md) decision records.
+
+## Build and Tests
+
+Requirements: Java 21 and Docker for Testcontainers-backed integration tests.
+
+```powershell
+.\gradlew.bat clean check
+```
+
+On Linux or macOS:
+
+```shell
+chmod +x gradlew
+./gradlew --no-daemon clean check
+```
+
+`check` runs tests and the configured quality gates, including Checkstyle,
+Spotless, SpotBugs, and the `pricing-core` JaCoCo coverage verification.
+PostgreSQL/Kafka integration tests use Testcontainers.
+
+## GitLab CI
+
+`.gitlab-ci.yml` runs `clean check`, publishes test/coverage reports, and builds
+the container image. Its Docker-in-Docker service requires a GitLab runner that
+permits privileged Docker services; if the selected runner does not, configure
+a rootless builder instead.
+
+## Local Application Configuration
+
+The Spring application expects PostgreSQL settings through environment
+variables. Kafka is disabled by default.
+
+```text
+PRICING_DB_URL
+PRICING_DB_USER
+PRICING_DB_PASSWORD
+PRICING_KAFKA_ENABLED=false
+```
+
+Never commit credentials, real customer data, database dumps, Terraform state,
+or generated plans.
+
+## Container and Kubernetes Examples
+
+Build the image with `docker build`. The local Kustomize overlay can be rendered
+without a cluster:
+
+```shell
+kubectl kustomize k8s/overlays/local
+```
+
+The Argo CD Application intentionally uses `GROUP/PROJECT` as a placeholder;
+set it to the GitLab repository URL before applying. Kubernetes Secrets must
+be created in the target cluster; credentials are not included in manifests.
+The sample PostgreSQL volume uses `emptyDir` and loses data when its pod is
+recreated, so it is only suitable for a disposable local exercise.
+
+## Optional Datadog Exercise
+
+`compose.datadog.yml` reads `DD_API_KEY` from the process environment and does
+not contain a key. Configure it only in a local shell or secret manager. The
+application's OTLP and Prometheus endpoints support local inspection; a live
+Datadog account is optional.
+
+## Optional AWS Exercise
+
+`terraform/aurora` validates a private, encrypted Aurora Serverless v2 setup
+inside an existing VPC. Terraform tests use a mocked AWS provider and do not
+create cloud resources. Review current regional pricing before any manual
+provisioning; destroy disposable resources when finished.
+
+## License
+
+This project is available under the [MIT License](LICENSE).
