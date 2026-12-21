@@ -166,7 +166,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage B4: implement versioned Kafka price updates with Avro`.
+- Commit: `28b262a Stage B4: implement versioned Kafka price updates with Avro`.
 - Added the Avro event schema/codec, validated event model, Kafka listener and
   configuration, and a database upsert that ignores duplicate or stale
   versions. Kafka ingestion is off by default and can be configured by
@@ -194,10 +194,13 @@ dates.
 - Tests: MapStruct source/target currency mapping, processor classification and
   anomaly validation, bucket-scoped job results, idempotent reruns, and restart
   after correcting invalid candidate data.
-- Initial integration-only red probes were invalid: the test command without
-  `clean` completed in **40.905s** and the clean rerun in **53.028s**, both
-  with the two Docker-backed tests skipped. Added direct processor tests so the
-  tests-first check has a real compile-time failure without B5 implementation.
+- Initial integration-only probes were not red tests:
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.batch.PriceReconciliationBatchIntegrationTest`
+  — **BUILD SUCCESSFUL, 40.905s**, two tests skipped; the clean rerun
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.batch.PriceReconciliationBatchIntegrationTest`
+  — **BUILD SUCCESSFUL, 53.028s**, also two tests skipped. Added direct
+  processor tests so the tests-first check has a real compile-time failure
+  without B5 implementation.
 - Expected-red command:
   `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.batch.PriceReconciliationProcessorTest --tests com.lab.pricing.batch.PriceReconciliationBatchIntegrationTest --tests com.lab.pricing.persistence.PriceCalculationMapperTest`
   — **FAILED, 46.997s**; eight unresolved B5 production references during test
@@ -212,7 +215,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage B5: implement MapStruct-backed reconciliation batch`.
+- Commit: `ac92ff1 Stage B5: implement MapStruct-backed reconciliation batch`.
 - Added the Spring Batch candidate reader, processor, idempotent writer, job,
   and Flyway V3 schema. Disabled automatic job execution on application startup;
   jobs are launched explicitly with bucket and run parameters. ADR 0008 is
@@ -229,3 +232,17 @@ dates.
   passed; pricing-core tests and its JaCoCo coverage gate passed. Root tests
   were excluded because the focused B5 tests ran separately.
 - CI was not run; this reconstructed repository has no remote configured.
+
+## Stage C1 — GitLab CI
+
+### Configuration commit
+
+- Commit title: `Stage C1: add GitLab CI quality and package pipeline`.
+- Added a Gradle verification job with JUnit/JaCoCo artifacts and a
+  Docker-in-Docker package job. The package job is gated on `Dockerfile`, which
+  is introduced in a later roadmap stage.
+- `jshell --class-path "$jar" --feedback concise` (SnakeYAML 2.5; parsed
+  `.gitlab-ci.yml` and asserted the `verify`/`package` stages and Dockerfile
+  gate) — **passed, 6.308s**.
+- GitLab CI Lint and a remote pipeline were not run; the configured remote is
+  GitHub, which does not execute `.gitlab-ci.yml`. No GitLab remote is set.
