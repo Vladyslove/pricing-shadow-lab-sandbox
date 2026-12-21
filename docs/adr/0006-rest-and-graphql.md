@@ -13,7 +13,8 @@ Keep GraphQL SDL as its own schema-first contract. Describe the REST API with
 generated OpenAPI rather than maintaining a second hand-written REST schema.
 Expose persisted calculations through a REST controller and a DGS data
 fetcher, both backed by a read-only transactional query service. Tests capture
-the REST JSON shape, GraphQL response, and transaction boundary.
+the REST JSON shape, GraphQL response, and transaction boundary. Karate
+configuration maps the test's base URL and calculation ID system properties.
 
 ## Consequences
 

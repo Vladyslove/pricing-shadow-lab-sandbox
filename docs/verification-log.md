@@ -115,7 +115,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage B3: expose pricing calculations through REST and GraphQL`.
+- Commit: `b06ac0d Stage B3: expose pricing calculations through REST and GraphQL`.
 - Added REST and DGS query adapters, GraphQL SDL, and Karate REST/GraphQL
   contract scenarios. Updated ADR 0006 to accepted.
 - Targeted command:
@@ -133,3 +133,14 @@ dates.
   excluded here; the focused API tests ran separately, with the two
   Docker-backed integration tests skipped as noted above.
 - CI was not run; this reconstructed repository has no remote configured.
+
+### Test-fixture follow-up
+
+- Commit title: `Stage B3: include Karate test property configuration`.
+- Added `karate-config.js`, which maps the test runner's system properties to
+  the feature variables used by the Karate contract.
+- Re-run command:
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.PricingApiIntegrationTest --tests com.lab.pricing.persistence.KaratePriceApiContractTest --tests com.lab.pricing.persistence.HikariTransactionBoundaryTest`
+  — **BUILD SUCCESSFUL, 30.331s**, all tasks UP-TO-DATE; Gradle did not rerun
+  the tests. The two Docker-backed contract tests remain skipped, so Karate
+  execution with the committed configuration is not verified here.
