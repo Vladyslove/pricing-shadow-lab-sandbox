@@ -20,3 +20,4 @@ default and configure byte-array Kafka serializers for the Avro payload.
 - Event payload changes require compatibility review.
 - Replayed or stale events should not overwrite newer persisted state.
 - Kafka ingestion can be enabled and configured per environment.
+- Consumer integration tests poll database state with retryable assertions.

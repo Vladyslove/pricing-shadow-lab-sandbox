@@ -12,8 +12,8 @@ Feature: Price calculation REST and GraphQL contracts
     And match response.ruleVersion == 'pricing-v1'
 
   Scenario: DGS GraphQL returns the same money shape
-    * def query =
-      """
+    * text query =
+    """
       query($id: ID!) {
         priceCalculation(id: $id) {
           orderId
@@ -22,7 +22,7 @@ Feature: Price calculation REST and GraphQL contracts
           ruleVersion
         }
       }
-      """
+    """
     * def payload = { query: '#(query)', variables: { id: '#(calculationId)' } }
     Given path 'graphql'
     And request payload

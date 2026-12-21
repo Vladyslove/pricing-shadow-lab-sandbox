@@ -246,3 +246,24 @@ dates.
   gate) — **passed, 6.308s**.
 - GitLab CI Lint and a remote pipeline were not run; the configured remote is
   GitHub, which does not execute `.gitlab-ci.yml`. No GitLab remote is set.
+
+## Podman Integration Test Follow-up
+
+- The Docker-compatible Podman named pipe responded to `/_ping` with HTTP 200.
+  Integration runs used `DOCKER_HOST=npipe:////./pipe/docker_engine`.
+- The first run with future uncommitted ADR 0012 source files in the classpath
+  failed all seven contexts because `DatabaseBackedPricingRouter` required a
+  missing `PricingMigrationRouter` bean (**2m 46.047s**). Those future files
+  were temporarily removed from the test classpath and restored unchanged.
+- The first isolated run after the Kafka polling fix had six passing tests and
+  one Karate failure because the GraphQL query was evaluated as JavaScript
+  (**3m 23.205s**).
+  Changed the Karate step to a raw-text query and verified it separately:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.persistence.KaratePriceApiContractTest`
+  — **BUILD SUCCESSFUL, 2m 49.041s**.
+- Final isolated integration command:
+  `$env:DOCKER_HOST='npipe:////./pipe/docker_engine'; .\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.persistence.PricingPersistenceIntegrationTest --tests com.lab.pricing.persistence.PricingApiIntegrationTest --tests com.lab.pricing.persistence.KaratePriceApiContractTest --tests com.lab.pricing.events.PriceUpdateIntegrationTest --tests com.lab.pricing.batch.PriceReconciliationBatchIntegrationTest`
+  — **BUILD SUCCESSFUL, 3m 14.418s**. All seven tests passed; none were
+  skipped.
+- `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 1m 11.925s** after the two test corrections.

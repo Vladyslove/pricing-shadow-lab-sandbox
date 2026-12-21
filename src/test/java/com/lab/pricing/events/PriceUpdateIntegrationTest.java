@@ -1,6 +1,7 @@
 package com.lab.pricing.events;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -103,7 +104,8 @@ class PriceUpdateIntegrationTest {
                 .get();
 
         Awaitility.await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
-            PriceUpdateRepository.ProductPrice current = repository.findCurrent(sku).orElseThrow();
+            PriceUpdateRepository.ProductPrice current = repository.findCurrent(sku).orElse(null);
+            assertNotNull(current);
             assertEquals(3, current.version());
             assertEquals("kafka-v3", current.eventId());
             assertEquals(0, new BigDecimal("24.00").compareTo(current.amount()));

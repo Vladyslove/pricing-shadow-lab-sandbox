@@ -21,3 +21,4 @@ configuration maps the test's base URL and calculation ID system properties.
 - REST and GraphQL evolve through their respective contracts.
 - API contract tests verify the public shape independently of persistence rules.
 - Keep transaction boundaries in services, outside response serialization.
+- Karate sends GraphQL queries as raw text rather than JavaScript expressions.
