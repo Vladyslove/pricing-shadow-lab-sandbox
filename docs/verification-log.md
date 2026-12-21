@@ -185,3 +185,47 @@ dates.
   passed (UP-TO-DATE). Root tests were excluded because the focused B4 tests
   ran separately.
 - CI was not run; this reconstructed repository has no remote configured.
+
+## Stage B5 — MapStruct and Batch Reconciliation
+
+### Tests-first commit
+
+- Commit: `a5fcc8a Stage B5: define reconciliation batch behavior with tests`.
+- Tests: MapStruct source/target currency mapping, processor classification and
+  anomaly validation, bucket-scoped job results, idempotent reruns, and restart
+  after correcting invalid candidate data.
+- Initial integration-only red probes were invalid: the test command without
+  `clean` completed in **40.905s** and the clean rerun in **53.028s**, both
+  with the two Docker-backed tests skipped. Added direct processor tests so the
+  tests-first check has a real compile-time failure without B5 implementation.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.batch.PriceReconciliationProcessorTest --tests com.lab.pricing.batch.PriceReconciliationBatchIntegrationTest --tests com.lab.pricing.persistence.PriceCalculationMapperTest`
+  — **FAILED, 46.997s**; eight unresolved B5 production references during test
+  compilation.
+- First `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **FAILED, 32.433s** because the new processor test needed repository
+  formatting. `.\gradlew.bat --no-daemon spotlessApply` — **BUILD SUCCESSFUL,
+  24s** (Gradle-reported). Final `spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 48.103s**.
+- SpotBugs and root JaCoCo coverage verification were not run for this
+  tests-only commit.
+
+### Implementation commit
+
+- Commit title: `Stage B5: implement MapStruct-backed reconciliation batch`.
+- Added the Spring Batch candidate reader, processor, idempotent writer, job,
+  and Flyway V3 schema. Disabled automatic job execution on application startup;
+  jobs are launched explicitly with bucket and run parameters. ADR 0008 is
+  accepted.
+- Targeted command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.batch.PriceReconciliationProcessorTest --tests com.lab.pricing.batch.PriceReconciliationBatchIntegrationTest --tests com.lab.pricing.persistence.PriceCalculationMapperTest`
+  — **BUILD SUCCESSFUL, 52.021s**; both processor tests and the mapper test
+  passed. The two PostgreSQL integration tests were skipped because
+  Testcontainers could not find Docker. The root JaCoCo report ran; a root
+  coverage-verification gate is not configured.
+- Quality command:
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 2m 30.120s**. Root Checkstyle, SpotBugs, and Spotless
+  passed; pricing-core tests and its JaCoCo coverage gate passed. Root tests
+  were excluded because the focused B5 tests ran separately.
+- CI was not run; this reconstructed repository has no remote configured.
