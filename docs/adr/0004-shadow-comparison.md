@@ -1,7 +1,6 @@
 # ADR 0004: Compare Shadow Results Without Changing the Served Price
 
-- Status: Proposed — tests commit records expected behavior; implementation
-  follows in the next milestone commit.
+- Status: Accepted
 
 ## Context
 
@@ -21,5 +20,5 @@ gates, and bounded asynchronous execution behavior.
 - Shadow results do not replace the legacy response.
 - A production divergence threshold must have an agreed formula and owner;
   sample thresholds in this lab are illustrative.
-- The test-first commit is expected to fail until comparison and routing
-  implementation is added.
+- Deterministic routing and bounded asynchronous comparison can be tested
+  independently of infrastructure adapters.

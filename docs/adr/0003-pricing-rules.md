@@ -1,7 +1,6 @@
 # ADR 0003: Preserve and Replace Pricing Behavior Deliberately
 
-- Status: Proposed — tests commit records expected behavior; implementation
-  follows in the next milestone commit.
+- Status: Accepted
 
 ## Context
 
@@ -19,5 +18,4 @@ boundaries before adding the production implementation.
 
 - Rule changes have focused examples and explicit rounding/tax decisions.
 - The legacy calculator is a synthetic lab implementation, not client code.
-- The test-first commit is expected to fail until the pricing calculators and
-  supporting models are added.
+- The new calculator produces an immutable breakdown and audit explanation.

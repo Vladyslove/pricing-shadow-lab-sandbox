@@ -1,7 +1,6 @@
 # ADR 0002: Model Money and Rounding Explicitly
 
-- Status: Proposed — tests commit records expected behavior; implementation
-  follows in the next milestone commit.
+- Status: Accepted
 
 ## Context
 
@@ -13,10 +12,11 @@ This milestone first records these expectations as executable core tests.
 
 Represent monetary values with `BigDecimal` plus `Currency`. Keep rounding
 mode and line-item-versus-cart rounding contract explicit in the pricing input.
-The tests cover currency scale, amount normalization, and both rounding modes.
+Tests cover currency scale, amount normalization, and both rounding modes.
 
 ## Consequences
 
 - Callers cannot silently mix amounts from different currencies.
-- The test-first commit is expected to fail until the domain and calculation
-  types are implemented.
+- Currency-specific scale is normalized at the `Money` boundary.
+- Intermediate calculations retain decimal precision; the selected rounding
+  contract controls monetary rounding.
