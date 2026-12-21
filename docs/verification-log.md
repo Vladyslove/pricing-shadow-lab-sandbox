@@ -49,3 +49,28 @@ dates.
 | `jacocoTestReport` | not run (root tests excluded) | 6.668s |
 | `jacocoTestCoverageVerification` | not configured for root | 19.400s |
 - CI is local-only so far; no remote is configured.
+
+## Stage B1 — Persistence and Audit Tests
+
+### Tests-first commit
+
+- Commit: pending hash, `Stage B1: define persistence and audit behavior`.
+- Tests: serializer contract and PostgreSQL persistence/audit integration.
+- Command:
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.AuditSnapshotSerializerTest --tests com.lab.pricing.persistence.PricingPersistenceIntegrationTest`
+- Expected red: **FAILED**, compilation cannot resolve persistence entities,
+  repositories, application, and service while adapter implementation is absent.
+- Measured duration: **41.959s**.
+- `.\gradlew.bat --no-daemon spotlessApply`: **success, 25s**.
+- `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 1m 12.399s**.
+- SpotBugs and JaCoCo: not run for this tests-only commit.
+
+## Stage B1 — Persistence and Audit Tests
+
+### Tests-first commit
+
+- Commit: pending hash, `Stage B1: define persistence and audit behavior`
+- Command: `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.AuditSnapshotSerializerTest --tests com.lab.pricing.persistence.PricingPersistenceIntegrationTest`
+- Result and duration: pending red run before adapter implementation.
+- Test Checkstyle/Spotless: pending.
