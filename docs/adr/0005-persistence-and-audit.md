@@ -18,5 +18,5 @@ behavior before the adapter/schema implementation is committed.
 
 - Database changes are versioned and reproducible.
 - Entity revision history and calculation explanation remain separate concepts.
-- This tests-first commit is expected to fail until the persistence adapter and
-  initial migrations are added.
+- The tests-first commit is expected to fail until persistence entities,
+  repositories, and initial migrations are implemented.

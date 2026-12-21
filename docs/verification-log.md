@@ -60,17 +60,10 @@ dates.
   `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.AuditSnapshotSerializerTest --tests com.lab.pricing.persistence.PricingPersistenceIntegrationTest`
 - Expected red: **FAILED**, compilation cannot resolve persistence entities,
   repositories, application, and service while adapter implementation is absent.
-- Measured duration: **41.959s**.
-- `.\gradlew.bat --no-daemon spotlessApply`: **success, 25s**.
+  The root compile also sees later-stage test files, so related unresolved API
+  adapter references appear in the same compiler output.
+- Measured duration: **1m 03.822s**.
+- `.\gradlew.bat --no-daemon spotlessApply`: **success, 26.267s**.
 - `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
-  **BUILD SUCCESSFUL, 1m 12.399s**.
+  **BUILD SUCCESSFUL, 1m 07.630s**.
 - SpotBugs and JaCoCo: not run for this tests-only commit.
-
-## Stage B1 — Persistence and Audit Tests
-
-### Tests-first commit
-
-- Commit: pending hash, `Stage B1: define persistence and audit behavior`
-- Command: `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.AuditSnapshotSerializerTest --tests com.lab.pricing.persistence.PricingPersistenceIntegrationTest`
-- Result and duration: pending red run before adapter implementation.
-- Test Checkstyle/Spotless: pending.
