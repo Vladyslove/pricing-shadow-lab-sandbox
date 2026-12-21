@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${PRICING_DB_URL:jdbc:postgresql://localhost:5432/pricing}
+    username: ${PRICING_DB_USER}
+    password: ${PRICING_DB_PASSWORD}
+  flyway:
+    enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        envers:
+          audit_table_suffix: _aud

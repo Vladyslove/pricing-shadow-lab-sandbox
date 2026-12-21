@@ -50,20 +50,47 @@ dates.
 | `jacocoTestCoverageVerification` | not configured for root | 19.400s |
 - CI is local-only so far; no remote is configured.
 
-## Stage B1 — Persistence and Audit Tests
+## Stage B — Persistence and Audit
 
 ### Tests-first commit
 
-- Commit: pending hash, `Stage B1: define persistence and audit behavior`.
+- `2acb27b Stage B1: define persistence and audit behavior with tests`
 - Tests: serializer contract and PostgreSQL persistence/audit integration.
 - Command:
   `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.AuditSnapshotSerializerTest --tests com.lab.pricing.persistence.PricingPersistenceIntegrationTest`
-- Expected red: **FAILED**, compilation cannot resolve persistence entities,
-  repositories, application, and service while adapter implementation is absent.
-  The root compile also sees later-stage test files, so related unresolved API
-  adapter references appear in the same compiler output.
+- Expected red: **FAILED**, compilation could not resolve persistence entities,
+  repositories, application, and service while adapter implementation was
+  withheld. Later root adapter tests also reported unresolved references.
 - Measured duration: **1m 03.822s**.
 - `.\gradlew.bat --no-daemon spotlessApply`: **success, 26.267s**.
 - `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
   **BUILD SUCCESSFUL, 1m 07.630s**.
 - SpotBugs and JaCoCo: not run for this tests-only commit.
+
+### Implementation commit
+
+- Commit: pending hash, `Stage B2: add PostgreSQL persistence and audit`.
+- Added JPA entities/repositories, Flyway V1/V2, mapper/serializer, persistence
+  service, and the Spring Boot persistence application.
+- Targeted command:
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.AuditSnapshotSerializerTest --tests com.lab.pricing.persistence.PricingPersistenceIntegrationTest`
+  — **BUILD SUCCESSFUL, 2m 11.870s**.
+- Full available gates:
+  `.\gradlew.bat --no-daemon clean check -x :test --profile` —
+  **BUILD SUCCESSFUL, 2m 50.747s**. Root integration tests are excluded in this
+  command; pricing-core tests and its JaCoCo gate run.
+- Profile task durations:
+
+| Check (Gradle task) | Root | `pricing-core` |
+|---|---:|---:|
+| `test` | excluded | 15.855s |
+| `checkstyleMain` | 30.340s | 27.759s |
+| `checkstyleTest` | 42.381s | 15.041s |
+| `spotbugsMain` | 49.358s | 45.978s |
+| `spotbugsTest` | 51.573s | 44.605s |
+| `spotlessJava` | 23.998s | 1.560s |
+| `spotlessJavaCheck` | 0.011s | 0.005s |
+| `jacocoTestReport` | not run (root tests excluded) | 2.965s |
+| `jacocoTestCoverageVerification` | not configured for root | 3.753s |
+- JaCoCo core line/branch gate: **passed**.
+- CI is local-only; this reconstructed public repo has no remote configured.

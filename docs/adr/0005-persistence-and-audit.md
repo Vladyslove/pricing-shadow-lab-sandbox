@@ -1,6 +1,6 @@
 # ADR 0005: Persist Calculation History Separately From Entity Revisions
 
-- Status: Proposed — tests commit records the persistence/audit contract
+- Status: Accepted
 
 ## Context
 
@@ -18,5 +18,5 @@ behavior before the adapter/schema implementation is committed.
 
 - Database changes are versioned and reproducible.
 - Entity revision history and calculation explanation remain separate concepts.
-- The tests-first commit is expected to fail until persistence entities,
-  repositories, and initial migrations are implemented.
+- Serializer and database integration tests protect the immutable calculation
+  snapshot separately from mutable entity history.
