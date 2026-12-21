@@ -33,6 +33,8 @@ dates.
   `.\gradlew.bat --no-daemon check -x :test --profile` —
   **BUILD SUCCESSFUL, 1m 47.879s**. Root tests were excluded because local
   Docker is unavailable; `pricing-core:test` and its coverage gate ran.
+- `pricing-core:test`: **passed, 13.221s** in the successful profiled check.
+- `pricing-core:jacocoTestCoverageVerification`: **passed, 19.400s**.
 - Gradle profile task durations:
 
 | Check (Gradle task) | Root | `pricing-core` |
