@@ -246,6 +246,9 @@ dates.
   gate) — **passed, 6.308s**.
 - GitLab CI Lint and a remote pipeline were not run; the configured remote is
   GitHub, which does not execute `.gitlab-ci.yml`. No GitLab remote is set.
+- GitHub Automatic Dependency Submission run `50917490187` failed with
+  `./gradlew: Permission denied`; the wrapper was tracked as mode `100644`.
+  The executable-bit correction is pushed; the new run result is pending.
 
 ## Podman Integration Test Follow-up
 

@@ -17,6 +17,7 @@ Docker-in-Docker so Testcontainers-backed integration tests can run.
 
 - The build remains the source of truth for Java quality gates.
 - A local pre-commit hook runs fast formatting and Checkstyle gates.
+- Track the Gradle wrapper as executable for Linux CI and dependency submission.
 - Docker-in-Docker requires a compatible runner; a rootless builder is an
   alternative when privileged runners are unavailable.
 - The packaging job remains skipped until the container stage adds a Dockerfile.
