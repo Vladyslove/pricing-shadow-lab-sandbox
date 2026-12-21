@@ -315,3 +315,18 @@ dates.
   **BUILD SUCCESSFUL, 2m 9.854s**. Checkstyle, SpotBugs, Spotless, pricing-core
   tests, and its JaCoCo coverage gate passed; root tests were excluded because
   the focused OpenAPI test ran separately.
+
+## Stage C3 — Modular Pricing Core
+
+### Architecture guard commit
+
+- Commit title: `Stage C3: enforce pure pricing-core boundaries`.
+- Added an ArchUnit test for the explicit core package set, no dependencies on
+  Spring/JPA or adapter packages, and acyclic core package slices. The module
+  already existed, so no production source move was needed; ADR 0011 now states
+  the enforced boundaries.
+- `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.architecture.PricingCoreModuleBoundaryTest`
+  — **BUILD SUCCESSFUL, 51.683s**; one test passed. The root JaCoCo report ran;
+  root coverage verification was not configured for this test.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 31.861s**. Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
