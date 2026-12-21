@@ -248,7 +248,8 @@ dates.
   GitHub, which does not execute `.gitlab-ci.yml`. No GitLab remote is set.
 - GitHub Automatic Dependency Submission run `50917490187` failed with
   `./gradlew: Permission denied`; the wrapper was tracked as mode `100644`.
-  The executable-bit correction is pushed; the new run result is pending.
+  After tracking `gradlew` as executable, run `50918500232` completed
+  **successfully in 54s**.
 
 ## Podman Integration Test Follow-up
 
@@ -280,3 +281,37 @@ dates.
   `git config --local core.hooksPath .githooks`; this setting is not committed.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 1m 20.910s**. Spotless and
   main/test Checkstyle passed.
+
+## Stage C2 — OpenAPI
+
+### Tests-first commit
+
+- Commit: `bcdda71 Stage C2: define OpenAPI contract with tests`.
+- Test: generated API document includes the lookup operation ID, UUID path
+  parameter, 200/404 responses, and `PriceCalculationView` schema.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.persistence.PriceCalculationOpenApiContractTest`
+  — **FAILED, 1m 56.069s** because Springdoc generated operation ID `find`
+  instead of the contract's `findPriceCalculation`.
+- `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 53.392s**.
+- SpotBugs and root JaCoCo coverage verification were not run for this
+  tests-only commit.
+
+### Implementation commit
+
+- Commit title: `Stage C2: publish OpenAPI for price calculation lookup`.
+- Added an explicit operation ID, response descriptions, and the 200 response
+  schema; ADR 0010 is accepted. Springdoc is present in the committed Gradle
+  baseline, and the generated `/v3/api-docs` endpoint is retained.
+- `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.PriceCalculationOpenApiContractTest`
+  — **BUILD SUCCESSFUL, 1m 27.095s**; one test passed, none skipped. The root
+  JaCoCo report ran; a root coverage-verification gate is not configured.
+- The first `.\gradlew.bat --no-daemon check -x :test --profile`:
+  **FAILED, 1m 27.845s** because the new annotation needed repository
+  formatting. `.\gradlew.bat --no-daemon spotlessApply`:
+  **BUILD SUCCESSFUL, 27.790s**. Final
+  `.\gradlew.bat --no-daemon check -x :test --profile`:
+  **BUILD SUCCESSFUL, 2m 9.854s**. Checkstyle, SpotBugs, Spotless, pricing-core
+  tests, and its JaCoCo coverage gate passed; root tests were excluded because
+  the focused OpenAPI test ran separately.

@@ -1,6 +1,6 @@
 # ADR 0010: Generate OpenAPI From the REST Implementation
 
-- Status: Proposed — generated API metadata is verified before annotation changes
+- Status: Accepted
 
 ## Context
 
@@ -17,4 +17,5 @@ and not-found responses.
 
 - `/v3/api-docs` is the machine-readable REST contract.
 - GraphQL SDL and the Kafka Avro schema remain independent contracts.
-- The tests-first commit is expected to fail until the operation metadata exists.
+- Contract changes are checked against the generated document, not a duplicate
+  hand-maintained specification.
