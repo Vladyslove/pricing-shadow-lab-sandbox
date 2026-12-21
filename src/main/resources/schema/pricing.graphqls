@@ -1,0 +1,24 @@
+type Query {
+  priceCalculation(id: ID!): PriceCalculation
+}
+
+type PriceCalculation {
+  id: ID!
+  orderId: String!
+  bucket: String!
+  base: Money!
+  discount: Money!
+  tax: Money!
+  fxRate: String!
+  finalTotal: Money!
+  taxMode: String!
+  roundingMode: String!
+  roundingContract: String!
+  ruleVersion: String!
+  calculatedAt: String!
+}
+
+type Money {
+  amount: String!
+  currency: String!
+}

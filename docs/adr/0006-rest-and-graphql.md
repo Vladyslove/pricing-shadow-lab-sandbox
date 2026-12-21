@@ -1,6 +1,6 @@
 # ADR 0006: Keep REST and GraphQL Contracts Distinct
 
-- Status: Proposed — API contract tests precede endpoint implementation
+- Status: Accepted
 
 ## Context
 
@@ -11,11 +11,12 @@ not be mistaken for the GraphQL contract.
 
 Keep GraphQL SDL as its own schema-first contract. Describe the REST API with
 generated OpenAPI rather than maintaining a second hand-written REST schema.
-Tests capture the existing REST JSON shape, GraphQL response, and transaction
-boundary before adding the endpoint/data-fetcher implementation.
+Expose persisted calculations through a REST controller and a DGS data
+fetcher, both backed by a read-only transactional query service. Tests capture
+the REST JSON shape, GraphQL response, and transaction boundary.
 
 ## Consequences
 
 - REST and GraphQL evolve through their respective contracts.
 - API contract tests verify the public shape independently of persistence rules.
-- The tests-first commit is expected to fail until the API adapters are added.
+- Keep transaction boundaries in services, outside response serialization.

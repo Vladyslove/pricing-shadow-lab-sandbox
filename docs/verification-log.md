@@ -69,7 +69,7 @@ dates.
 
 ### Implementation commit
 
-- Commit: pending hash, `Stage B2: add PostgreSQL persistence and audit`.
+- Commit: `61c4de1 Stage B2: add PostgreSQL persistence and audit`.
 - Added JPA entities/repositories, Flyway V1/V2, mapper/serializer, persistence
   service, and the Spring Boot persistence application.
 - Targeted command:
@@ -94,3 +94,42 @@ dates.
 | `jacocoTestCoverageVerification` | not configured for root | 3.753s |
 - JaCoCo core line/branch gate: **passed**.
 - CI is local-only; this reconstructed public repo has no remote configured.
+
+## Stage B3 — REST/GraphQL API Tests
+
+### Tests-first commit
+
+- Commit: `864f05a Stage B3: define REST and GraphQL API behavior with tests`.
+- Tests: REST/GraphQL response contract, Karate HTTP contract, and transaction
+  boundary checks.
+- Command:
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.PricingApiIntegrationTest --tests com.lab.pricing.persistence.KaratePriceApiContractTest --tests com.lab.pricing.persistence.HikariTransactionBoundaryTest`
+- Expected red: **FAILED** during `compileTestJava` because the API query service,
+  REST controller, and GraphQL data fetcher were withheld. The compiler also
+  reported dependent references from the later OpenAPI test in the working
+  tree; that test is not part of this milestone.
+- Measured duration: **36.304s**.
+- `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 42.915s**.
+- SpotBugs and JaCoCo: not run for this tests-only commit.
+
+### Implementation commit
+
+- Commit title: `Stage B3: expose pricing calculations through REST and GraphQL`.
+- Added REST and DGS query adapters, GraphQL SDL, and Karate REST/GraphQL
+  contract scenarios. Updated ADR 0006 to accepted.
+- Targeted command:
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.PricingApiIntegrationTest --tests com.lab.pricing.persistence.KaratePriceApiContractTest --tests com.lab.pricing.persistence.HikariTransactionBoundaryTest`
+  — **BUILD SUCCESSFUL, 37.214s**. Results: one transaction-boundary test
+  passed; the REST/GraphQL and Karate integration tests were skipped because
+  Testcontainers could not find Docker. The root JaCoCo report ran as the test
+  finalizer; a root coverage-verification gate is not configured. Endpoint
+  runtime behavior therefore remains unverified in this environment.
+- Quality command:
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 29.350s**. Root Checkstyle, SpotBugs, and Spotless tasks
+  completed successfully (UP-TO-DATE); pricing-core tests and its JaCoCo
+  coverage gate also completed successfully (UP-TO-DATE). Root tests were
+  excluded here; the focused API tests ran separately, with the two
+  Docker-backed integration tests skipped as noted above.
+- CI was not run; this reconstructed repository has no remote configured.
