@@ -664,3 +664,57 @@ dates.
   external prerequisite.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 42.657s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
+
+## ADR 0020 — GitHub Actions Terraform Delivery
+
+### Tests-first commit
+
+- Commit: `c65de25 test: specify Terraform deployment workflow contract`.
+- Added workflow contract tests for pull-request validation, saved-plan
+  visibility, OIDC permissions, and environment-gated application.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
+  — **FAILED, 1m 21.721s**; both tests failed because the Terraform workflow
+  does not exist yet.
+- The tests-only commit passed the local pre-commit Spotless and Checkstyle
+  hook; Gradle reported **BUILD SUCCESSFUL, 1m 23s**.
+
+### Implementation commit
+
+- Commit: this implementation commit,
+  `feat: add gated Terraform GitHub Actions workflow`.
+- Added a one-time Terraform bootstrap for private versioned S3 state, GitHub
+  OIDC, and distinct read-only plan and scoped apply roles. Bootstrap requires
+  the expected AWS account ID and fails if the active credentials target a
+  different account. Added an S3 backend to the foundation and a manual GitHub
+  Actions validate/plan/apply workflow. The plan summary lists resource
+  actions; Apply waits for the protected GitHub Environment and uses the same
+  saved plan. Added ADR 0020 and setup/state migration instructions.
+- Final focused command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
+  — **BUILD SUCCESSFUL, 57.064s**; workflow YAML parsed and both contract tests
+  passed. Its JaCoCo report ran; a root coverage-verification gate is not
+  configured.
+- `terraform fmt -check -recursive terraform` — **PASS, 0.192s**.
+- Terraform module initialization, validation, and mocked tests — **PASS**:
+  bootstrap: init 6.113s, validate 10.426s, 5 tests 12.134s;
+  AWS foundation: init 7.258s, validate 13.939s, 3 tests 12.321s;
+  Aurora: init 7.270s, validate 16.992s, 1 test 11.027s.
+- `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 2m 3.435s**. Spotless, Checkstyle, SpotBugs,
+  pricing-core tests, and its JaCoCo coverage verification passed; the root
+  test task was excluded because the focused workflow test ran separately.
+- `git hook run pre-commit` — **BUILD SUCCESSFUL, 28.566s**; Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
+- First GitHub Terraform workflow run `51127052785` —
+  **FAILED, validate job 14s** because the provider lock files lacked Linux
+  package checksums. Added checksums with
+  `terraform providers lock -platform=linux_amd64 -platform=windows_amd64`;
+  `terraform init -backend=false -input=false -lockfile=readonly` then passed
+  for all three modules.
+- Corrected PR workflow run `51128506472` — **PASS, validate 36s**. Dependency
+  submission run `51128486053` — **PASS, 38s**. Plan and Apply were skipped on
+  the pull request as designed; no AWS credentials were used.
+- The manual main-branch plan/apply run remains pending bootstrap, S3 state
+  migration, GitHub variables, and protected Environment setup. No cloud
+  resources were created by this feature work.

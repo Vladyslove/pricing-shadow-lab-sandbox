@@ -70,3 +70,10 @@ than copied wholesale.
     management, and verify rollout/rollback. ADR 0018.
 4. **Live Datadog integration** — connect a real Datadog site using external
     secrets and verify correlated logs, metrics, and traces. ADR 0019.
+
+## F — Infrastructure Delivery Controls
+
+1. **GitHub Actions Terraform workflow** — validate on pull requests, show a
+   saved resource plan from `main`, and gate application behind a reviewed
+   GitHub Environment. Bootstrap OIDC and remote state with a one-time,
+   operator-approved Terraform apply. ADR 0020.

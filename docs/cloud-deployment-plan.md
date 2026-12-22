@@ -23,9 +23,18 @@ The plan is designed to demonstrate:
 - `.github/workflows/publish-image.yml` publishes commit-SHA-tagged images to
   ECR. It expects repository variables for the AWS Region, role ARN, and ECR
   repository.
+- `.github/workflows/terraform-deploy.yml` validates Terraform changes on pull
+  requests. A manually dispatched run on `main` validates, creates a saved
+  plan, displays its resource actions, and waits for approval before applying
+  that exact plan.
+- `terraform/bootstrap` defines the one-time remote-state bucket, GitHub OIDC
+  provider, and separate plan/apply roles. Its first apply requires an existing
+  operator AWS session; GitHub cannot create the OIDC trust it needs to
+  authenticate itself.
 - `terraform/aws-foundation` defines a private ECR repository and an optional,
   main-branch-scoped GitHub Actions role. The role is disabled by default and
-  expects an existing account-level GitHub OIDC provider.
+  expects the account-level GitHub OIDC provider created by the bootstrap.
+  The foundation state uses an S3 backend with native lock files.
 - The optional EKS resource creates a private Kubernetes control plane only.
   It does not create worker nodes, an ingress path, or a VPC.
 - `terraform/aurora` expects an existing VPC and private subnets. Its current
@@ -36,6 +45,100 @@ The plan is designed to demonstrate:
 - The `dev` and `stage` Kustomize overlays and Argo CD Application examples are
   declarative manifests. Their presence does not mean they have been applied
   to a live cluster.
+
+## Terraform Plan and Apply in GitHub Actions
+
+The workflow separates untrusted pull-request validation from AWS-authenticated
+deployment:
+
+- Pull requests run `terraform fmt`, `validate`, and mocked `terraform test`
+  checks without AWS credentials.
+- A `workflow_dispatch` from `main` runs validation and a Terraform plan using
+  the dedicated plan role. The workflow summary lists each changed resource and
+  action (`create`, `update`, `delete`, or replacement); the full plan is also
+  available in the job log and a one-day artifact. Terraform plan files may
+  contain sensitive state values; keep artifact access limited to repository
+  collaborators and do not download or share them unnecessarily.
+- The apply job is protected by the `aws-terraform-apply` GitHub Environment.
+  Configure that environment with `main` as its allowed branch and yourself as
+  the required reviewer before dispatching the workflow. Review the plan, then
+  approve the deployment. The job downloads and applies the exact saved plan;
+  it does not calculate a new one.
+- The bootstrap plan/apply roles trust only their matching GitHub Environments.
+  The plan role can read the foundation resources and write only the S3 state
+  lock. The apply role can change the ECR foundation and its image-publishing
+  role. EKS and Aurora are outside this first permission scope.
+
+### One-time bootstrap and state migration
+
+The bootstrap cannot run through GitHub Actions on its first execution because
+no GitHub OIDC provider or trusted role exists yet. Review its plan and apply it
+once with the operator's short-lived AWS CLI profile:
+
+```powershell
+$env:AWS_PROFILE = "pricing-lab"
+$env:AWS_REGION = "eu-north-1"
+$expectedAccountId = Read-Host "Expected AWS Account ID from project settings"
+terraform -chdir=terraform/bootstrap init -backend=false -input=false
+terraform -chdir=terraform/bootstrap test
+terraform -chdir=terraform/bootstrap plan `
+  -var="aws_region=$env:AWS_REGION" `
+  -var="expected_account_id=$expectedAccountId" `
+  -out=.terraform/bootstrap.tfplan
+terraform -chdir=terraform/bootstrap show -no-color .terraform/bootstrap.tfplan
+terraform -chdir=terraform/bootstrap apply -input=false .terraform/bootstrap.tfplan
+```
+
+Inspect the planned S3 bucket, OIDC provider, and two IAM roles before applying.
+Do not use `-auto-approve`. After bootstrap creates the bucket, migrate the
+bootstrap's local state to S3 using the `bootstrap/terraform.tfstate` key, then
+migrate the existing foundation state to `foundation/terraform.tfstate`:
+
+```powershell
+$stateBucket = terraform -chdir=terraform/bootstrap output -raw terraform_state_bucket_name
+terraform -chdir=terraform/bootstrap init -migrate-state `
+  -backend-config="bucket=$stateBucket" `
+  -backend-config="key=bootstrap/terraform.tfstate" `
+  -backend-config="region=$env:AWS_REGION" `
+  -backend-config="encrypt=true" `
+  -backend-config="use_lockfile=true"
+terraform -chdir=terraform/aws-foundation init -migrate-state `
+  -backend-config="bucket=$stateBucket" `
+  -backend-config="key=foundation/terraform.tfstate" `
+  -backend-config="region=$env:AWS_REGION" `
+  -backend-config="encrypt=true" `
+  -backend-config="use_lockfile=true"
+```
+
+Confirm each state migration when Terraform prompts. Verify `terraform state
+list` in both modules. These migrations preserve the already-created ECR
+resources; do not start a fresh remote state or discard the local state copies
+until the S3 states have been verified.
+
+Configure these non-secret GitHub repository variables from the bootstrap and
+foundation outputs:
+
+| Variable | Value |
+| --- | --- |
+| `AWS_REGION` | `eu-north-1` |
+| `TF_STATE_BUCKET` | Bootstrap output `terraform_state_bucket_name` |
+| `AWS_TERRAFORM_PLAN_ROLE_ARN` | Bootstrap output `terraform_plan_role_arn` |
+| `AWS_TERRAFORM_APPLY_ROLE_ARN` | Bootstrap output `terraform_apply_role_arn` |
+| `GITHUB_OIDC_PROVIDER_ARN` | Bootstrap output `github_oidc_provider_arn` |
+| `AWS_ECR_PUSH_ROLE_ARN` | Foundation output `github_actions_role_arn` |
+| `ECR_REPOSITORY` | Foundation output `ecr_repository_url` |
+
+Create the `aws-terraform-plan` and `aws-terraform-apply` GitHub Environments and
+restrict both to `main`. Configure a required reviewer for
+`aws-terraform-apply` and do not enable a rule that prevents the only reviewer
+from approving. An environment without a required reviewer does not pause the
+apply job. After bootstrap and state migration, run **Actions → Terraform
+validate, plan, and apply → Run workflow → main**. Review the resource action
+table and full plan first; the apply job then pauses at the environment gate.
+
+The plan/apply workflow currently targets only `terraform/aws-foundation`.
+Adding Aurora, EKS, networking, or other services requires a reviewed extension
+of the role policies and cost controls before those modules are included.
 
 ## Delivery sequence
 
