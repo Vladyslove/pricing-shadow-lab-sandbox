@@ -19,3 +19,4 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0013: Use Micrometer observations and OTLP](0013-micrometer-otlp-observability.md)
 - [ADR 0014: Keep cloud delivery declarative and cost bounded](0014-cloud-delivery.md)
 - [ADR 0015: Keep the framework baseline on patched dependencies](0015-patched-framework-baseline.md)
+- [ADR 0016: Version environment routing flags and restart semantics](0016-version-environment-routing-flags.md)

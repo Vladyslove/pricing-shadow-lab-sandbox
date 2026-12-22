@@ -52,3 +52,21 @@ implementation commit; both commits add or update that milestone's ADR.
 
 Local builds remain the fast feedback path. Cloud provisioning is not run by
 CI and requires a separate cost review and teardown plan.
+
+## E — Production-Like Cloud Follow-Up
+
+The earlier learning snapshot listed these follow-ups. They are intentionally
+separate milestones; files will be introduced with their tests and ADRs rather
+than copied wholesale.
+
+1. **Environment-specific routing flags** — version-controlled `dev` and
+    `stage` profiles, canary values, and tested restart/rollout semantics.
+    ADR 0016.
+2. **AWS foundation** — existing private networking, ECR/EKS, Aurora,
+    short-lived GitHub OIDC credentials, and cost/teardown checks. Never apply
+    cloud resources automatically in CI. ADR 0017.
+3. **Immutable GitOps delivery** — promote immutable images through Argo CD
+    overlays, use external secret management, and verify rollout/rollback.
+    ADR 0018.
+4. **Live Datadog integration** — connect a real Datadog site using external
+    secrets and verify correlated logs, metrics, and traces. ADR 0019.
