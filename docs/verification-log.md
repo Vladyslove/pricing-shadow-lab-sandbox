@@ -425,3 +425,31 @@ dates.
   **BUILD SUCCESSFUL, 1m 36.857s**.
 - SpotBugs and root JaCoCo coverage verification were not run for this
   tests-only commit.
+
+### Implementation commit
+
+- Commit title: `Stage D1: configure optional OTLP metrics and tracing`.
+- Added the Spring Boot OpenTelemetry starter, environment-backed OTLP trace
+  and metrics endpoints/sampling, explicit health/metrics/Prometheus endpoint
+  exposure, stable service naming, and the optional-export defaults. Removed
+  redundant direct OTel bridge/exporter declarations now supplied by Boot.
+  ADR 0013 is accepted.
+- Targeted command:
+  `$env:DOCKER_HOST='npipe:////./pipe/docker_engine'; .\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.observability.OtlpTracingConfigurationTest --tests com.lab.pricing.persistence.PricingObservabilityIntegrationTest`
+  — **BUILD SUCCESSFUL, 3m 23.726s**; both tests passed, none skipped. The
+  Postgres-backed test ran through Podman; the root JaCoCo report ran.
+- Quality command:
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 3m 9.325s**. Root Checkstyle, SpotBugs, Spotless and
+  pricing-core tests/JaCoCo coverage gate passed. Root tests were excluded
+  because the focused tests ran separately.
+- Full committed root selector command under Podman:
+  `$env:DOCKER_HOST='npipe:////./pipe/docker_engine'; .\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.persistence.AuditSnapshotSerializerTest --tests com.lab.pricing.persistence.PricingPersistenceIntegrationTest --tests com.lab.pricing.persistence.PricingApiIntegrationTest --tests com.lab.pricing.persistence.KaratePriceApiContractTest --tests com.lab.pricing.persistence.HikariTransactionBoundaryTest --tests com.lab.pricing.persistence.PriceCalculationMapperTest --tests com.lab.pricing.persistence.PriceCalculationOpenApiContractTest --tests com.lab.pricing.events.PriceUpdateAvroCodecTest --tests com.lab.pricing.events.PriceUpdateIntegrationTest --tests com.lab.pricing.batch.PriceReconciliationProcessorTest --tests com.lab.pricing.batch.PriceReconciliationBatchIntegrationTest --tests com.lab.pricing.architecture.PricingCoreModuleBoundaryTest --tests com.lab.pricing.persistence.PricingRuntimeFlagsIntegrationTest --tests com.lab.pricing.persistence.PricingObservabilityIntegrationTest --tests com.lab.pricing.observability.OtlpTracingConfigurationTest`
+  — **FAILED, 5m 30.461s** from one transient PostgreSQL container
+  `NoHttpResponse`; 21 tests passed, one failed, none skipped. Retrying
+  `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.PricingApiIntegrationTest`
+  — **BUILD SUCCESSFUL, 2m 10.505s**; the failed test passed, none skipped.
+- Datadog credentials/live SaaS export were not used; the optional agent
+  continues to receive `DD_API_KEY` from the external environment.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 1m 28.842s**. Spotless and
+  main/test Checkstyle passed.

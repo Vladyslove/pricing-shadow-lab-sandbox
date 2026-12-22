@@ -34,9 +34,14 @@ class OtlpTracingConfigurationTest {
 
     @Test
     void createsOpenTelemetryWhenAnOtlpEndpointIsConfigured() {
+        assertEquals("pricing-shadow-lab", environment.getProperty("spring.application.name"));
         assertEquals(
                 OTLP_ENDPOINT,
                 environment.getProperty("management.opentelemetry.tracing.export.otlp.endpoint"));
+        assertEquals(
+                "false",
+                environment.getProperty("management.opentelemetry.tracing.export.otlp.enabled"));
+        assertEquals("false", environment.getProperty("management.otlp.metrics.export.enabled"));
         assertNotNull(applicationContext.getBean(OpenTelemetry.class));
     }
 

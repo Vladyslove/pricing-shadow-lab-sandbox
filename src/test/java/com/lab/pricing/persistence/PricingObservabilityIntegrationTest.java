@@ -1,6 +1,7 @@
 package com.lab.pricing.persistence;
 
 import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -52,6 +53,9 @@ class PricingObservabilityIntegrationTest {
                 .andExpect(jsonPath("$.name").value("pricing.routing"))
                 .andExpect(jsonPath("$.availableTags[*].tag").value(hasItem("bucket")))
                 .andExpect(jsonPath("$.availableTags[*].tag").value(not(hasItem("orderId"))))
+                .andExpect(
+                        jsonPath("$.availableTags[?(@.tag == 'bucket')].values[0]")
+                                .value(contains("TOURS")))
                 .andExpect(jsonPath("$.measurements[0].value").value(greaterThan(0.0)));
     }
 }

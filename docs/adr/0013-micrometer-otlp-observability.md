@@ -1,6 +1,6 @@
 # ADR 0013: Use Micrometer Observations and OTLP
 
-- Status: Proposed — trace export and bounded metric dimensions are specified by tests
+- Status: Accepted
 - Date: 2026-12-20
 
 ## Context
@@ -13,9 +13,11 @@ local development must not require a paid observability account.
 
 Use Spring Boot Actuator and Micrometer Observation for application-level
 signals, with optional OTLP tracing export and Prometheus metrics inspection.
-Configure the OTLP endpoint and sampling through environment-backed settings.
-Add bounded routing tags only; never use order IDs, customer identifiers, or
-other high-cardinality values as metric labels.
+Expose health, metrics, and Prometheus Actuator endpoints. Configure OTLP
+traces, metrics endpoints, and sampling through environment-backed settings;
+keep remote export disabled by default. Add bounded routing tags only; never
+use order IDs, customer identifiers, or other high-cardinality values as
+metric labels.
 
 ## Consequences
 
@@ -24,5 +26,5 @@ other high-cardinality values as metric labels.
   external secret source.
 - A live SaaS integration is a separate deployment exercise, not assumed by
   unit or integration tests.
-- The tests-first commit verifies OTLP tracing auto-configuration and bounded
-  route metric labels.
+- Datadog credentials remain outside source control and are supplied only to
+  the optional local Agent/remote integration.
