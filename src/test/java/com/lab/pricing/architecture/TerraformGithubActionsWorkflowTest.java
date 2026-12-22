@@ -42,6 +42,8 @@ class TerraformGithubActionsWorkflowTest {
         assertTrue(workflow.contains("environment: aws-terraform-plan"));
         assertTrue(workflow.contains("environment: aws-terraform-apply"));
         assertTrue(workflow.contains("role-to-assume:"));
+        assertTrue(workflow.contains("vars.AWS_GITHUB_OIDC_PROVIDER_ARN"));
+        assertFalse(workflow.contains("vars.GITHUB_OIDC_PROVIDER_ARN"));
         assertTrue(workflow.contains("needs: plan"));
         assertTrue(workflow.contains("terraform apply -input=false tfplan"));
         assertFalse(workflow.contains("terraform apply -auto-approve"));
