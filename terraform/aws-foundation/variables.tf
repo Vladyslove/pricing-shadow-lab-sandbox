@@ -11,7 +11,7 @@ variable "name_prefix" {
 
   validation {
     condition     = can(regex("^[a-z][a-z0-9-]*$", var.name_prefix))
-    error_message = "name_prefix must start with a lowercase letter and use only lowercase letters, digits, or hyphens."
+    error_message = "Use lowercase letters, digits, and hyphens in name_prefix."
   }
 }
 
@@ -23,6 +23,34 @@ variable "github_repository" {
   validation {
     condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
     error_message = "github_repository must be in owner/repository format."
+  }
+}
+
+variable "github_repository_owner_id" {
+  description = "Immutable GitHub owner ID used in the publisher role's OIDC subject."
+  type        = string
+  default     = ""
+
+  validation {
+    condition = !var.enable_github_actions_role || can(regex(
+      "^[0-9]+$",
+      var.github_repository_owner_id
+    ))
+    error_message = "Set the numeric GitHub owner ID when enabling the publisher role."
+  }
+}
+
+variable "github_repository_id" {
+  description = "Immutable GitHub repository ID used in the publisher role's OIDC subject."
+  type        = string
+  default     = ""
+
+  validation {
+    condition = !var.enable_github_actions_role || can(regex(
+      "^[0-9]+$",
+      var.github_repository_id
+    ))
+    error_message = "Set the numeric GitHub repository ID when enabling the publisher role."
   }
 }
 

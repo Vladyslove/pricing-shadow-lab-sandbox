@@ -17,7 +17,9 @@ foundation. Bootstrap the backend and GitHub OIDC provider once with a reviewed
 operator plan and apply. Keep the one-time bootstrap state local and ignored;
 migrate the existing foundation state into the S3 backend. Require the operator
 to provide the expected AWS account ID from project settings and fail the
-bootstrap plan if the active credentials point at another account.
+bootstrap plan if the active credentials point at another account. Match
+GitHub's immutable OIDC subject format using the owner and repository IDs, not
+only the mutable owner/repository names.
 
 Run formatting, validation, and mocked Terraform tests on pull requests without
 AWS credentials. A manual workflow dispatch from `main` creates and displays a

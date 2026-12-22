@@ -1,6 +1,13 @@
 locals {
-  repository_name = "${var.name_prefix}/pricing-shadow-lab"
-  github_subject  = "repo:${var.github_repository}:ref:refs/heads/main"
+  repository_name         = "${var.name_prefix}/pricing-shadow-lab"
+  github_repository_parts = split("/", var.github_repository)
+  github_subject = format(
+    "repo:%s@%s/%s@%s:ref:refs/heads/main",
+    local.github_repository_parts[0],
+    var.github_repository_owner_id,
+    local.github_repository_parts[1],
+    var.github_repository_id
+  )
 
   github_assume_role_policy = jsonencode({
     Version = "2012-10-17"

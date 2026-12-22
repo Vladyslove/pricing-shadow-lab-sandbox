@@ -81,9 +81,14 @@ $env:AWS_REGION = "eu-north-1"
 $expectedAccountId = Read-Host "Expected AWS Account ID from project settings"
 terraform -chdir=terraform/bootstrap init -reconfigure -backend=false -input=false
 terraform -chdir=terraform/bootstrap test
+$githubRepository = "Vladyslove/pricing-shadow-lab-sandbox"
+$githubIdentity = gh api --hostname github.com "repos/$githubRepository" `
+  --jq '{id, owner_id: .owner.id}' | ConvertFrom-Json
 terraform -chdir=terraform/bootstrap plan `
   -var="aws_region=$env:AWS_REGION" `
   -var="expected_account_id=$expectedAccountId" `
+  -var="github_repository_id=$($githubIdentity.id)" `
+  -var="github_repository_owner_id=$($githubIdentity.owner_id)" `
   -out=.terraform/bootstrap.tfplan
 terraform -chdir=terraform/bootstrap show -no-color .terraform/bootstrap.tfplan
 terraform -chdir=terraform/bootstrap apply -input=false .terraform/bootstrap.tfplan
@@ -120,8 +125,14 @@ foundation outputs:
 | `AWS_TERRAFORM_PLAN_ROLE_ARN` | Bootstrap output `terraform_plan_role_arn` |
 | `AWS_TERRAFORM_APPLY_ROLE_ARN` | Bootstrap output `terraform_apply_role_arn` |
 | `AWS_GITHUB_OIDC_PROVIDER_ARN` | Bootstrap output `github_oidc_provider_arn` |
+| `AWS_GITHUB_REPOSITORY_OWNER_ID` | GitHub owner ID returned by the repository API |
+| `AWS_GITHUB_REPOSITORY_ID` | GitHub repository ID returned by the repository API |
 | `AWS_ECR_PUSH_ROLE_ARN` | Foundation output `github_actions_role_arn` |
 | `ECR_REPOSITORY` | Foundation output `ecr_repository_url` |
+
+GitHub repositories created after July 15, 2026 use immutable owner/repository
+IDs in OIDC `sub` claims. The bootstrap and publisher role trust policies use
+those IDs; do not replace them with only the human-readable repository name.
 
 Create the `aws-terraform-plan` and `aws-terraform-apply` GitHub Environments and
 restrict both to `main`. Configure a required reviewer for

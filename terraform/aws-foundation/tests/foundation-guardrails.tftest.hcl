@@ -24,7 +24,10 @@ run "ecr_is_immutable_scanned_and_storage_bounded" {
   }
 
   assert {
-    condition     = aws_ecr_repository.application.encryption_configuration[0].encryption_type == "AES256"
+    condition = (
+      aws_ecr_repository.application.encryption_configuration[0].encryption_type
+      == "AES256"
+    )
     error_message = "ECR image storage must be encrypted."
   }
 
@@ -38,9 +41,11 @@ run "github_oidc_trust_is_limited_to_the_main_branch" {
   command = plan
 
   variables {
-    aws_region        = "eu-central-1"
-    name_prefix       = "pricing-lab"
-    github_repository = "Vladyslove/pricing-shadow-lab-sandbox"
+    aws_region                 = "eu-central-1"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
     github_oidc_provider_arn = join("", [
       "arn:aws:iam::123456789012:",
       "oidc-provider/token.actions.githubusercontent.com"
@@ -53,7 +58,10 @@ run "github_oidc_trust_is_limited_to_the_main_branch" {
   assert {
     condition = strcontains(
       aws_iam_role.github_actions[0].assume_role_policy,
-      "repo:Vladyslove/pricing-shadow-lab-sandbox:ref:refs/heads/main"
+      join("", [
+        "repo:Vladyslove@12345678/pricing-shadow-lab-sandbox@1234567890:",
+        "ref:refs/heads/main"
+      ])
     )
     error_message = "GitHub Actions trust must be restricted to the main branch."
   }

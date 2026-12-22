@@ -27,14 +27,21 @@ locals {
     local.account_id,
     var.name_prefix
   )
-  github_oidc_issuer = "https://token.actions.githubusercontent.com"
+  github_oidc_issuer      = "https://token.actions.githubusercontent.com"
+  github_repository_parts = split("/", var.github_repository)
   plan_subject = format(
-    "repo:%s:environment:aws-terraform-plan",
-    var.github_repository
+    "repo:%s@%s/%s@%s:environment:aws-terraform-plan",
+    local.github_repository_parts[0],
+    var.github_repository_owner_id,
+    local.github_repository_parts[1],
+    var.github_repository_id
   )
   apply_subject = format(
-    "repo:%s:environment:aws-terraform-apply",
-    var.github_repository
+    "repo:%s@%s/%s@%s:environment:aws-terraform-apply",
+    local.github_repository_parts[0],
+    var.github_repository_owner_id,
+    local.github_repository_parts[1],
+    var.github_repository_id
   )
 
   terraform_plan_policy = jsonencode({

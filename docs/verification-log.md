@@ -715,9 +715,8 @@ dates.
 - Corrected PR workflow run `51128506472` — **PASS, validate 36s**. Dependency
   submission run `51128486053` — **PASS, 38s**. Plan and Apply were skipped on
   the pull request as designed; no AWS credentials were used.
-- The manual main-branch plan/apply run remains pending bootstrap, S3 state
-  migration, GitHub variables, and protected Environment setup. No cloud
-  resources were created by this feature work.
+- At this point in the implementation commit, the bootstrap and main-branch
+  workflow had not been applied. Later bootstrap execution is recorded below.
 
 ### Bootstrap local-state follow-up
 
@@ -729,7 +728,25 @@ dates.
   — **PASS, 12.075s**, 9 to add, 0 to change, 0 to destroy. The plan includes
   the private versioned/encrypted state bucket, GitHub OIDC provider, and
   separate plan/apply roles. `terraform show -no-color` confirmed the same
-  plan. No Apply was run.
+  plan; it was subsequently applied as recorded below.
+
+### Bootstrap apply and state migration
+
+- `terraform -chdir=terraform/bootstrap apply -input=false .terraform/bootstrap.tfplan`
+  — **APPLY COMPLETE, 15.139s**; 9 added, 0 changed, 0 destroyed.
+- `terraform -chdir=terraform/aws-foundation init -migrate-state -force-copy -input=false -backend-config=...`
+  — **PASS, 17.992s**. Verified that the remote foundation state lists the
+  existing ECR repository and lifecycle policy; the state object was 4,531
+  bytes. Bootstrap state remains local and ignored by Git.
+- Configured the `aws-terraform-plan` and `aws-terraform-apply` environments,
+  restricted both to `main`, and set the apply reviewer. Added non-secret
+  GitHub variables for the AWS Region, state bucket, OIDC roles/provider, and
+  ECR repository.
+- Main workflow run `51140044560` passed validation, then the plan job failed
+  at OIDC role assumption; Apply was skipped. CloudTrail showed that GitHub
+  used immutable owner/repository IDs in its OIDC subject while the IAM trust
+  still used the legacy name-only subject. The trust-policy correction is
+  pending; no ECR publisher role or application image has been created.
 
 ## GitHub OIDC Variable Name Follow-Up
 
@@ -751,3 +768,43 @@ dates.
 - `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
   — **BUILD SUCCESSFUL, 1m 4.842s**; both workflow contract tests passed.
 - CI is pending until the branch is pushed and its pull request is validated.
+
+## GitHub Immutable OIDC Subject Follow-Up
+
+### Tests-first commit
+
+- Commit: `807fc66 test: require immutable GitHub OIDC subjects`.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
+  — **FAILED, 1m 8.948s**; the workflow did not yet pass the immutable GitHub
+  owner/repository ID variables.
+- `terraform -chdir=terraform/bootstrap test` with an isolated Terraform data
+  directory — **FAILED, 13.143s**; plan/apply trust still used the legacy
+  name-only subject.
+- `terraform -chdir=terraform/aws-foundation test` with an isolated Terraform
+  data directory — **FAILED, 12.085s**; the image-publisher role trust still
+  used the legacy subject.
+
+### Implementation commit
+
+- Commit: this implementation commit,
+  `fix: trust immutable GitHub OIDC subject IDs`.
+- Updated bootstrap plan/apply and ECR-publisher roles to build OIDC subjects
+  from GitHub owner/repository IDs. Added the matching Terraform variables,
+  GitHub Actions inputs, documentation, and account-trust tests.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
+  — **BUILD SUCCESSFUL, 1m 11.794s**; workflow contract tests passed.
+- `terraform fmt -check -recursive terraform` — **PASS, 0.202s**.
+- Terraform module initialization, validation, and mocked tests — **PASS**:
+  bootstrap: 5 tests in 13.286s; AWS foundation: 3 tests in 9.492s; Aurora:
+  1 test in 9.951s.
+- `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 2m 18.303s**; Spotless, Checkstyle, SpotBugs,
+  pricing-core tests, and its JaCoCo coverage verification passed. Root tests
+  were excluded because the focused workflow test ran separately.
+- Read-only local bootstrap plan:
+  `terraform -chdir=terraform/bootstrap plan -input=false -var ... -out=.terraform/oidc-subject.tfplan`
+  — **PASS, 17.024s**, 0 to add, 2 to change, 0 to destroy. Only the plan/apply
+  role trust policies switch to the immutable OIDC subject. The saved plan is
+  local and has not been applied; wait for PR merge, then verify it is current.
+- GitHub CI for this follow-up PR is pending. The failed main workflow run
+  `51140044560` never reached Terraform plan, and its Apply job was skipped.
