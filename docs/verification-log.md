@@ -581,3 +581,21 @@ dates.
   run. GitHub Actions/CI was not run for this feature branch.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 52.625s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
+
+## Follow-Up Roadmap — Immutable GitOps Delivery
+
+### Tests-first commit
+
+- Commit title: `Stage E3: define immutable image and environment promotion contracts`.
+- Tests: SHA-tagged images, separate dev/stage Argo applications, manual stage
+  promotion, ExternalSecret references, and a main-branch GitHub OIDC image
+  publishing workflow.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.GitOpsPromotionManifestTest`
+  — **FAILED, 1m 29.982s**, four tests failed because dev/stage overlays,
+  ExternalSecrets, and the image-publishing workflow are not present yet.
+- First `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **FAILED, 43.725s** because the new test needed repository formatting.
+  `.\gradlew.bat --no-daemon spotlessApply` — **BUILD SUCCESSFUL, 40s**
+  (Gradle-reported). Final `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 40.180s**.

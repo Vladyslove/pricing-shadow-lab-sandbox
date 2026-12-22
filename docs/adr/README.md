@@ -21,3 +21,4 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0015: Keep the framework baseline on patched dependencies](0015-patched-framework-baseline.md)
 - [ADR 0016: Version environment routing flags and restart semantics](0016-version-environment-routing-flags.md)
 - [ADR 0017: Keep the AWS foundation private and opt-in](0017-private-aws-foundation.md)
+- [ADR 0018: Promote immutable images through GitOps](0018-immutable-gitops-promotion.md)

@@ -65,8 +65,8 @@ than copied wholesale.
 2. **AWS foundation** — existing private networking, ECR/EKS, Aurora,
     short-lived GitHub OIDC credentials, and cost/teardown checks. Never apply
     cloud resources automatically in CI. EKS is opt-in. ADR 0017.
-3. **Immutable GitOps delivery** — promote immutable images through Argo CD
-    overlays, use external secret management, and verify rollout/rollback.
-    ADR 0018.
+3. **Immutable GitOps delivery** — build/publish images with GitHub Actions,
+    promote immutable tags through Argo CD overlays, use external secret
+    management, and verify rollout/rollback. ADR 0018.
 4. **Live Datadog integration** — connect a real Datadog site using external
     secrets and verify correlated logs, metrics, and traces. ADR 0019.
