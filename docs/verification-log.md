@@ -730,3 +730,24 @@ dates.
   the private versioned/encrypted state bucket, GitHub OIDC provider, and
   separate plan/apply roles. `terraform show -no-color` confirmed the same
   plan. No Apply was run.
+
+## GitHub OIDC Variable Name Follow-Up
+
+### Tests-first commit
+
+- Commit: `bebdae4 test: reject reserved GitHub variable names`.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
+  — **FAILED, 1m 17.184s** because the workflow referenced a repository
+  variable with GitHub's reserved `GITHUB_` prefix.
+
+### Implementation commit
+
+- Commit: this implementation commit,
+  `fix: use an allowed GitHub OIDC variable name`.
+- Renamed the repository variable to `AWS_GITHUB_OIDC_PROVIDER_ARN` in the
+  workflow and setup documentation. The repository variable and ECR URL have
+  been configured; no workflow plan or apply was dispatched.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
+  — **BUILD SUCCESSFUL, 1m 4.842s**; both workflow contract tests passed.
+- CI is pending until the branch is pushed and its pull request is validated.
