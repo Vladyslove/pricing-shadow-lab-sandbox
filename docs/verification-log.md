@@ -546,5 +546,38 @@ dates.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 46.234s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
 - CI and cloud provisioning were not run.
-- `git hook run pre-commit`: **BUILD SUCCESSFUL, 41.642s**; Spotless and
+
+## Follow-Up Roadmap — AWS Foundation
+
+### Tests-first commit
+
+- Commit: `669fbf2 Stage E2: define private AWS foundation guardrails`.
+- Terraform mock tests cover immutable/scanned ECR, disabled EKS by default,
+  main-branch-only GitHub OIDC trust, and private subnet/API settings when EKS
+  is explicitly enabled.
+- `terraform test -no-color` in `terraform/aws-foundation` with only the test
+  harness and provider lock present — **FAILED, 12.447s** because the ECR/EKS
+  resources were not declared; two dependent runs were skipped.
+- `terraform fmt -check -recursive terraform/aws-foundation`:
+  **BUILD SUCCESSFUL, 0.177s**.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 53.787s**; Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
+
+### Implementation commit
+
+- Commit title: `Stage E2: implement private ECR, OIDC and optional EKS foundation`.
+- Added immutable/scanned/encrypted ECR with bounded lifecycle retention, an
+  optional main-branch-scoped GitHub OIDC image-push role, and an opt-in EKS
+  control plane using private subnets, a private API endpoint, and a rotating
+  KMS key for Kubernetes secrets. EKS remains disabled by default. ADR 0017 is
+  accepted.
+- `terraform fmt -recursive`, `terraform validate -no-color`, and
+  `terraform test -no-color` — **BUILD SUCCESSFUL, 53.967s**; all three
+  AWS-mocked guardrail runs passed.
+- `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 56.448s** (tasks up-to-date). Java quality gates and the
+  pricing-core JaCoCo coverage gate passed.
+- No AWS credentials were used and no plan/apply or cloud provisioning was
+  run. GitHub Actions/CI was not run for this feature branch.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 52.625s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).

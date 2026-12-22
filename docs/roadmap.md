@@ -64,7 +64,7 @@ than copied wholesale.
     ADR 0016.
 2. **AWS foundation** — existing private networking, ECR/EKS, Aurora,
     short-lived GitHub OIDC credentials, and cost/teardown checks. Never apply
-    cloud resources automatically in CI. ADR 0017.
+    cloud resources automatically in CI. EKS is opt-in. ADR 0017.
 3. **Immutable GitOps delivery** — promote immutable images through Argo CD
     overlays, use external secret management, and verify rollout/rollback.
     ADR 0018.
