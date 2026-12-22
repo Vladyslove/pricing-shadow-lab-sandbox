@@ -26,3 +26,5 @@ the BOM rather than applying independent version overrides.
   need individual review rather than blanket dismissal.
 - A successful dependency submission refreshes the graph but does not by itself
   prove every Dependabot alert has closed.
+- The critical alerts shown for this baseline were cleared; the remaining
+  high/moderate alerts are separate triage items.

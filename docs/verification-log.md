@@ -359,6 +359,8 @@ dates.
   focused tests ran separately.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 30.389s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
+- After dependency submission, the GitHub push warning dropped from 89 alerts
+  (10 critical, 36 high, 41 moderate, 2 low) to 13 (0 critical, 8 high,
+  4 moderate, 1 low). The alert list itself still needs review.
 - GitHub Automatic Dependency Submission run `50940635800` completed
-  **successfully** after the push. Dependabot alert closure remains to be
-  verified; the alert-count warning at push time preceded this snapshot.
+  **successfully** and submitted the Boot 4.2.1 dependency graph.
