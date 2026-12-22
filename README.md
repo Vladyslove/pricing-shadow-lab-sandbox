@@ -108,6 +108,14 @@ manifests.
 The sample PostgreSQL volume uses `emptyDir` and loses data when its pod is
 recreated, so it is only suitable for a disposable local exercise.
 
+The `dev` and `stage` overlays use separate namespaces and commit-SHA image
+tags. The GitHub Actions workflow publishes images to ECR using repository
+variables `AWS_REGION`, `AWS_ECR_PUSH_ROLE_ARN`, and `ECR_REPOSITORY`; the AWS
+role is restricted to the `main` branch. Update an overlay's image tag through
+a reviewed Git change. Argo CD auto-syncs `dev`; `stage` requires an explicit
+sync. Both overlays expect a preconfigured External Secrets Operator
+`ClusterSecretStore` named `aws-secrets-manager`.
+
 ## Optional Datadog Exercise
 
 `compose.datadog.yml` reads `DD_API_KEY` from the process environment and does

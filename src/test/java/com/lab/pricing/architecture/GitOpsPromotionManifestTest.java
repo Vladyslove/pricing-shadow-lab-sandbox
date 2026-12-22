@@ -75,16 +75,14 @@ class GitOpsPromotionManifestTest {
 
         assertTrue(workflow.contains("branches: [main]"));
         assertTrue(workflow.contains("id-token: write"));
-        assertTrue(
-                workflow.contains(
-                        "aws-actions/configure-aws-credentials@"
-                                + "b47578312673ae6fa5b5096b330d9fbac3d116df"));
+        assertTrue(workflow.contains("uses: aws-actions/configure-aws-credentials@"));
+        assertTrue(workflow.contains("b47578312673ae6fa5b5096b330d9fbac3d116df"));
         assertTrue(
                 workflow.contains(
                         "aws-actions/amazon-ecr-login@"
                                 + "062b18b96a7aff071d4dc91bc00c4c1a7945b076"));
         assertTrue(workflow.contains("vars.AWS_ECR_PUSH_ROLE_ARN"));
-        assertTrue(workflow.contains("GITHUB_SHA"));
+        assertTrue(workflow.contains(":sha-$GITHUB_SHA"));
         assertFalse(workflow.contains(":latest"));
     }
 

@@ -1,6 +1,6 @@
 # ADR 0018: Promote Immutable Images Through GitOps
 
-- Status: Proposed — environment promotion is specified by manifest tests
+- Status: Accepted for the GitOps manifest example
 
 ## Context
 
