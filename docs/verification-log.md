@@ -364,3 +364,25 @@ dates.
   4 moderate, 1 low). The alert list itself still needs review.
 - GitHub Automatic Dependency Submission run `50940635800` completed
   **successfully** and submitted the Boot 4.2.1 dependency graph.
+
+## Stage C4 — PostgreSQL Runtime Pricing Flags
+
+### Tests-first commit
+
+- Commit: pending hash, `Stage C4: define PostgreSQL runtime routing behavior`.
+- Extended the PostgreSQL integration contract to verify independent bucket
+  configurations and that the routing endpoint does not accept unauthenticated
+  writes.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.persistence.PricingRuntimeFlagsIntegrationTest`
+  — **FAILED, 3m 17.415s** while V4 schema and routing adapters were withheld:
+  two tests failed on absent routing tables; the write-method contract failed
+  because the route endpoint was not present.
+- First `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **FAILED, 51.140s** because the added POST assertion needed repository
+  formatting. `.\gradlew.bat --no-daemon spotlessApply`:
+  **BUILD SUCCESSFUL, 26s** (Gradle-reported). Final
+  `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 1m 29.064s**.
+- SpotBugs and root JaCoCo coverage verification were not run for this
+  tests-only commit.
