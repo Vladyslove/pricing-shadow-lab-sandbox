@@ -24,6 +24,11 @@ run "ecr_is_immutable_scanned_and_storage_bounded" {
   }
 
   assert {
+    condition     = aws_ecr_repository.application.encryption_configuration[0].encryption_type == "AES256"
+    error_message = "ECR image storage must be encrypted."
+  }
+
+  assert {
     condition     = length(aws_eks_cluster.platform) == 0
     error_message = "The paid EKS control plane must be disabled by default."
   }

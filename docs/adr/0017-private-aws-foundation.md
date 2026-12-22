@@ -1,6 +1,6 @@
 # ADR 0017: Keep the AWS Foundation Private and Opt-In
 
-- Status: Proposed — Terraform guardrails define the foundation
+- Status: Accepted
 
 ## Context
 
