@@ -402,3 +402,26 @@ dates.
   passed; pricing-core tests and its JaCoCo coverage gate passed. Root tests
   were excluded because the targeted Podman integration test ran separately.
 - CI and remote checks are pending the implementation push.
+
+## Stage D1 — Micrometer and OTLP Observability
+
+### Tests-first commit
+
+- Commit title: `Stage D1: define OTLP tracing and bounded metric behavior`.
+- Tests: OTLP tracing auto-configuration when an endpoint is supplied, and
+  bounded route metric dimensions across multiple order identifiers.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.observability.OtlpTracingConfigurationTest`
+  — **FAILED, 2m 13.450s** because no OpenTelemetry bean is configured without
+  the Boot OTel starter.
+- Metrics contract command:
+  `$env:DOCKER_HOST='npipe:////./pipe/docker_engine'; .\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.persistence.PricingObservabilityIntegrationTest`
+  — **FAILED, 2m 49.418s** because `/actuator/metrics/pricing.routing` returned
+  404; Actuator metric exposure is not configured.
+- First `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **FAILED, 41.485s** due to formatting in the new OTel test.
+  `.\gradlew.bat --no-daemon spotlessApply`: **BUILD SUCCESSFUL, 40.086s**.
+  Final `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 1m 36.857s**.
+- SpotBugs and root JaCoCo coverage verification were not run for this
+  tests-only commit.
