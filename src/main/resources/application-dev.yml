@@ -1,0 +1,17 @@
+pricing:
+  routing:
+    source: ENVIRONMENT
+    kill-switch-enabled: false
+    buckets:
+      TOURS:
+        mode: SHADOW
+        canary-percentage: 0
+      EXCURSIONS:
+        mode: LEGACY_ONLY
+        canary-percentage: 0
+      TICKETS:
+        mode: LEGACY_ONLY
+        canary-percentage: 0
+      COOKING_CLASSES:
+        mode: LEGACY_ONLY
+        canary-percentage: 0

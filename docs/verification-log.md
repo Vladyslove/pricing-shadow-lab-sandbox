@@ -524,3 +524,27 @@ dates.
   commit.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 41.642s**; Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
+
+### Implementation commit
+
+- Commit title: `Stage E1: add environment-backed dev/stage routing profiles`.
+- Added bindable `pricing.routing` properties, a profile-selected environment
+  router, and `application-dev.yml`/`application-stage.yml` routing values.
+  PostgreSQL remains the default source when no profile source is selected.
+  Existing contexts keep their startup-bound values; changes apply after an
+  application context/pod restart. ADR 0016 is accepted, and the roadmap now
+  records the follow-ups from the previous copy.
+- Targeted command:
+  `$env:DOCKER_HOST='npipe:////./pipe/docker_engine'; .\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.EnvironmentPricingRouterTest --tests com.lab.pricing.persistence.PricingRuntimeFlagsIntegrationTest`
+  — **BUILD SUCCESSFUL, 2m 22.612s**; one profile test and three PostgreSQL
+  routing tests passed, none skipped. The root JaCoCo report ran.
+- Quality command:
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 2m 31.920s**. Root Checkstyle, SpotBugs, Spotless and
+  pricing-core tests/JaCoCo coverage gate passed. Root tests were excluded
+  because the focused tests ran separately.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 46.234s**. Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
+- CI and cloud provisioning were not run.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 41.642s**; Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).

@@ -1,6 +1,6 @@
 # ADR 0016: Version Environment Routing Flags and Restart Semantics
 
-- Status: Proposed — profile behavior is specified by tests
+- Status: Accepted
 
 ## Context
 

@@ -6,12 +6,18 @@ import com.lab.pricing.core.model.Bucket;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.Objects;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class DatabaseBackedPricingRouter {
+@ConditionalOnProperty(
+        prefix = "pricing.routing",
+        name = "source",
+        havingValue = "database",
+        matchIfMissing = true)
+public class DatabaseBackedPricingRouter implements PricingRequestRouter {
 
     private static final short SETTINGS_ID = 1;
 
@@ -39,6 +45,7 @@ public class DatabaseBackedPricingRouter {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    @Override
     public PricingMigrationRouter.RouteDecision route(String orderId, Bucket bucket) {
         Objects.requireNonNull(bucket, "bucket must not be null");
         Objects.requireNonNull(orderId, "orderId must not be null");
