@@ -718,3 +718,15 @@ dates.
 - The manual main-branch plan/apply run remains pending bootstrap, S3 state
   migration, GitHub variables, and protected Environment setup. No cloud
   resources were created by this feature work.
+
+### Bootstrap local-state follow-up
+
+- The first read-only bootstrap plan could not run because the bootstrap root
+  declared the S3 backend it was supposed to create. Removed that self-referential
+  backend block; bootstrap state remains local, while foundation state migrates
+  to S3.
+- `terraform -chdir=terraform/bootstrap plan -input=false -var aws_region=eu-north-1 -var expected_account_id=<project-account> -out=.terraform/bootstrap.tfplan`
+  — **PASS, 12.075s**, 9 to add, 0 to change, 0 to destroy. The plan includes
+  the private versioned/encrypted state bucket, GitHub OIDC provider, and
+  separate plan/apply roles. `terraform show -no-color` confirmed the same
+  plan. No Apply was run.

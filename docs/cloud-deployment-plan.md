@@ -79,7 +79,7 @@ once with the operator's short-lived AWS CLI profile:
 $env:AWS_PROFILE = "pricing-lab"
 $env:AWS_REGION = "eu-north-1"
 $expectedAccountId = Read-Host "Expected AWS Account ID from project settings"
-terraform -chdir=terraform/bootstrap init -backend=false -input=false
+terraform -chdir=terraform/bootstrap init -reconfigure -backend=false -input=false
 terraform -chdir=terraform/bootstrap test
 terraform -chdir=terraform/bootstrap plan `
   -var="aws_region=$env:AWS_REGION" `
@@ -90,18 +90,13 @@ terraform -chdir=terraform/bootstrap apply -input=false .terraform/bootstrap.tfp
 ```
 
 Inspect the planned S3 bucket, OIDC provider, and two IAM roles before applying.
-Do not use `-auto-approve`. After bootstrap creates the bucket, migrate the
-bootstrap's local state to S3 using the `bootstrap/terraform.tfstate` key, then
+Do not use `-auto-approve`. Keep the bootstrap module's local state file
+`terraform/bootstrap/terraform.tfstate` private and backed up; it is ignored by
+Git and is not stored in the shared bucket. After bootstrap creates the bucket,
 migrate the existing foundation state to `foundation/terraform.tfstate`:
 
 ```powershell
 $stateBucket = terraform -chdir=terraform/bootstrap output -raw terraform_state_bucket_name
-terraform -chdir=terraform/bootstrap init -migrate-state `
-  -backend-config="bucket=$stateBucket" `
-  -backend-config="key=bootstrap/terraform.tfstate" `
-  -backend-config="region=$env:AWS_REGION" `
-  -backend-config="encrypt=true" `
-  -backend-config="use_lockfile=true"
 terraform -chdir=terraform/aws-foundation init -migrate-state `
   -backend-config="bucket=$stateBucket" `
   -backend-config="key=foundation/terraform.tfstate" `
@@ -110,10 +105,10 @@ terraform -chdir=terraform/aws-foundation init -migrate-state `
   -backend-config="use_lockfile=true"
 ```
 
-Confirm each state migration when Terraform prompts. Verify `terraform state
-list` in both modules. These migrations preserve the already-created ECR
-resources; do not start a fresh remote state or discard the local state copies
-until the S3 states have been verified.
+Confirm the foundation state migration when Terraform prompts. Verify
+`terraform state list` in both modules. This migration preserves the
+already-created ECR resources; do not start a fresh remote state or discard the
+local state copies until the S3 state has been verified.
 
 Configure these non-secret GitHub repository variables from the bootstrap and
 foundation outputs:

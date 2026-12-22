@@ -14,10 +14,10 @@ mechanism.
 
 Use an encrypted, versioned S3 backend with native state locking for the
 foundation. Bootstrap the backend and GitHub OIDC provider once with a reviewed
-operator plan and apply; migrate the bootstrap and existing foundation states
-into separate keys in the state bucket. Require the operator to provide the
-expected AWS account ID from project settings and fail the bootstrap plan if the
-active credentials point at another account.
+operator plan and apply. Keep the one-time bootstrap state local and ignored;
+migrate the existing foundation state into the S3 backend. Require the operator
+to provide the expected AWS account ID from project settings and fail the
+bootstrap plan if the active credentials point at another account.
 
 Run formatting, validation, and mocked Terraform tests on pull requests without
 AWS credentials. A manual workflow dispatch from `main` creates and displays a
