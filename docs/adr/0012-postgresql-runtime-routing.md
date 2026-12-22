@@ -1,6 +1,6 @@
 # ADR 0012: Read Shared Runtime Routing Configuration From PostgreSQL
 
-- Status: Proposed — routing behavior is specified by integration tests
+- Status: Accepted for the current application prototype
 - Date: 2026-12-20
 
 ## Context

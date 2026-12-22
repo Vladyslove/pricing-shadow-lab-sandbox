@@ -369,7 +369,7 @@ dates.
 
 ### Tests-first commit
 
-- Commit: pending hash, `Stage C4: define PostgreSQL runtime routing behavior`.
+- Commit: `0507f00 Stage C4: define PostgreSQL runtime routing behavior`.
 - Extended the PostgreSQL integration contract to verify independent bucket
   configurations and that the routing endpoint does not accept unauthenticated
   writes.
@@ -386,3 +386,19 @@ dates.
   **BUILD SUCCESSFUL, 1m 29.064s**.
 - SpotBugs and root JaCoCo coverage verification were not run for this
   tests-only commit.
+
+### Implementation commit
+
+- Commit title: `Stage C4: add shared PostgreSQL routing and kill switch`.
+- Added the runtime configuration JPA entities/repositories, repeatable-read
+  database router, read-only REST endpoint, routing-policy bean, and Flyway V4
+  schema with safe legacy defaults. ADR 0012 is accepted.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.persistence.PricingRuntimeFlagsIntegrationTest`
+  — **BUILD SUCCESSFUL, 2m 45.978s**; all three tests passed against Podman
+  PostgreSQL, none skipped. The root JaCoCo report ran; root coverage
+  verification is not configured.
+- `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 3m 19.650s**. Root Checkstyle, SpotBugs, and Spotless
+  passed; pricing-core tests and its JaCoCo coverage gate passed. Root tests
+  were excluded because the targeted Podman integration test ran separately.
+- CI and remote checks are pending the implementation push.
