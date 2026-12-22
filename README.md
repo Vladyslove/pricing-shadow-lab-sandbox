@@ -121,7 +121,11 @@ sync. Both overlays expect a preconfigured External Secrets Operator
 `compose.datadog.yml` reads `DD_API_KEY` from the process environment and does
 not contain a key. Configure it only in a local shell or secret manager. The
 application's OTLP and Prometheus endpoints support local inspection; a live
-Datadog account is optional.
+Datadog account is optional. For direct remote export, set
+`OTEL_TRACING_ENABLED=true`, `OTEL_METRICS_ENABLED=true`,
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`,
+`OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`, and supply `DD_API_KEY` from an external
+secret source. Both exporters are disabled by default.
 
 ## Optional AWS Exercise
 

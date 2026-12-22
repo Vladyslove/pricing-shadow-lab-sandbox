@@ -522,6 +522,29 @@ dates.
   — **BUILD SUCCESSFUL, 1m 3.555s**.
 - SpotBugs and JaCoCo coverage verification were not run for this tests-only
   commit.
+
+### Implementation commit
+
+- Commit title: `Stage E4: wire Datadog credentials to optional OTLP exporters`.
+- Bound `DD_API_KEY` as the OTLP header for both traces and metrics, retained
+  externally configurable regional endpoints, and kept exporters disabled by
+  default. README documents the opt-in environment variables; ADR 0019 is
+  accepted. No real API key or Datadog connection was used.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.observability.DatadogOtlpConfigurationTest`
+  — **BUILD SUCCESSFUL, 1m 32.415s**; one configuration test passed without
+  network access.
+- The first `.\gradlew.bat --no-daemon check -x :test --profile`:
+  **FAILED, 1m 43.013s** due to a timeout in
+  `AsyncShadowExecutorTest`. Isolated retry
+  `.\gradlew.bat --no-daemon :pricing-core:test --tests com.lab.pricing.core.shadow.AsyncShadowExecutorTest`
+  — **BUILD SUCCESSFUL, 41.355s**. Full quality retry
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 1m 50.508s**; Checkstyle, Spotless, SpotBugs, JaCoCo
+  core coverage and `pricing-core:test` passed.
+- CI and live Datadog export were not run; a real account key remains an
+  external prerequisite.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 42.657s**. Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 41.642s**; Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
 

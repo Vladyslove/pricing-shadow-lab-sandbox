@@ -1,6 +1,6 @@
 # ADR 0019: Send OTLP Telemetry to Datadog With External Credentials
 
-- Status: Proposed — credential and endpoint mapping is specified by tests
+- Status: Accepted for environment-based OTLP configuration
 
 ## Context
 
