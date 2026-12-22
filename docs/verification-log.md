@@ -21,7 +21,7 @@ dates.
 
 ### Implementation commit
 
-- Commit: pending hash, `Stage A2: implement pure pricing core`.
+- Commit: `cc2f738 Stage A2: implement pure pricing core`.
 - Added the pure-Java domain, pricing, migration, FX, shadow classes, and the CLI
   example. Updated ADRs 0002–0004 from proposed test contracts to accepted
   decisions.
@@ -136,7 +136,7 @@ dates.
 
 ### Test-fixture follow-up
 
-- Commit title: `Stage B3: include Karate test property configuration`.
+- Commit: `14a9a75 Stage B3: include Karate test property configuration`.
 - Added `karate-config.js`, which maps the test runner's system properties to
   the feature variables used by the Karate contract.
 - Re-run command:
@@ -237,7 +237,7 @@ dates.
 
 ### Configuration commit
 
-- Commit title: `Stage C1: add GitLab CI quality and package pipeline`.
+- Commit: `4c918b3 Stage C1: add GitLab CI quality and package pipeline`.
 - Added a Gradle verification job with JUnit/JaCoCo artifacts and a
   Docker-in-Docker package job. The package job is gated on `Dockerfile`, which
   is introduced in a later roadmap stage.
@@ -300,7 +300,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage C2: publish OpenAPI for price calculation lookup`.
+- Commit: `0da80fa Stage C2: publish OpenAPI for price calculation lookup`.
 - Added an explicit operation ID, response descriptions, and the 200 response
   schema; ADR 0010 is accepted. Springdoc is present in the committed Gradle
   baseline, and the generated `/v3/api-docs` endpoint is retained.
@@ -320,7 +320,7 @@ dates.
 
 ### Architecture guard commit
 
-- Commit title: `Stage C3: enforce pure pricing-core boundaries`.
+- Commit: `34f6934 Stage C3: enforce pure pricing-core boundaries`.
 - Added an ArchUnit test for the explicit core package set, no dependencies on
   Spring/JPA or adapter packages, and acyclic core package slices. The module
   already existed, so no production source move was needed; ADR 0011 now states
@@ -389,7 +389,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage C4: add shared PostgreSQL routing and kill switch`.
+- Commit: `ae86aaa Stage C4: add shared PostgreSQL routing and kill switch`.
 - Added the runtime configuration JPA entities/repositories, repeatable-read
   database router, read-only REST endpoint, routing-policy bean, and Flyway V4
   schema with safe legacy defaults. ADR 0012 is accepted.
@@ -407,7 +407,7 @@ dates.
 
 ### Tests-first commit
 
-- Commit title: `Stage D1: define OTLP tracing and bounded metric behavior`.
+- Commit: `3e90950 Stage D1: define OTLP tracing and bounded metric behavior`.
 - Tests: OTLP tracing auto-configuration when an endpoint is supplied, and
   bounded route metric dimensions across multiple order identifiers.
 - Expected-red command:
@@ -428,7 +428,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage D1: configure optional OTLP metrics and tracing`.
+- Commit: `e221c84 Stage D1: configure optional OTLP metrics and tracing`.
 - Added the Spring Boot OpenTelemetry starter, environment-backed OTLP trace
   and metrics endpoints/sampling, explicit health/metrics/Prometheus endpoint
   exposure, stable service naming, and the optional-export defaults. Removed
@@ -478,7 +478,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage D2: package and validate cost-bounded delivery assets`.
+- Commit: `ac9211f Stage D2: package and validate cost-bounded delivery assets`.
 - Added a non-root JRE container image, `.dockerignore` exclusions for
   Terraform state/plans, hardened Kubernetes app settings, local OTLP-off
   defaults, a GitHub Argo CD source URL, and the locked Aurora Terraform
@@ -507,7 +507,7 @@ dates.
 
 ### Tests-first commit
 
-- Commit title: `Stage E1: define dev/stage routing configuration behavior`.
+- Commit: `fc6d324 Stage E1: define dev/stage routing configuration behavior`.
 - The context-runner test verifies distinct dev/stage bucket modes, canary
   selection, and that changing an environment property source does not affect a
   running router until a new application context starts.
@@ -525,32 +525,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage E4: wire Datadog credentials to optional OTLP exporters`.
-- Bound `DD_API_KEY` as the OTLP header for both traces and metrics, retained
-  externally configurable regional endpoints, and kept exporters disabled by
-  default. README documents the opt-in environment variables; ADR 0019 is
-  accepted. No real API key or Datadog connection was used.
-- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.observability.DatadogOtlpConfigurationTest`
-  — **BUILD SUCCESSFUL, 1m 32.415s**; one configuration test passed without
-  network access.
-- The first `.\gradlew.bat --no-daemon check -x :test --profile`:
-  **FAILED, 1m 43.013s** due to a timeout in
-  `AsyncShadowExecutorTest`. Isolated retry
-  `.\gradlew.bat --no-daemon :pricing-core:test --tests com.lab.pricing.core.shadow.AsyncShadowExecutorTest`
-  — **BUILD SUCCESSFUL, 41.355s**. Full quality retry
-  `.\gradlew.bat --no-daemon check -x :test --profile` —
-  **BUILD SUCCESSFUL, 1m 50.508s**; Checkstyle, Spotless, SpotBugs, JaCoCo
-  core coverage and `pricing-core:test` passed.
-- CI and live Datadog export were not run; a real account key remains an
-  external prerequisite.
-- `git hook run pre-commit`: **BUILD SUCCESSFUL, 42.657s**. Spotless and
-  main/test Checkstyle passed (UP-TO-DATE).
-- `git hook run pre-commit`: **BUILD SUCCESSFUL, 41.642s**; Spotless and
-  main/test Checkstyle passed (UP-TO-DATE).
-
-### Implementation commit
-
-- Commit title: `Stage E1: add environment-backed dev/stage routing profiles`.
+- Commit: `a4e6855 Stage E1: add environment-backed dev/stage routing profiles`.
 - Added bindable `pricing.routing` properties, a profile-selected environment
   router, and `application-dev.yml`/`application-stage.yml` routing values.
   PostgreSQL remains the default source when no profile source is selected.
@@ -588,7 +563,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage E2: implement private ECR, OIDC and optional EKS foundation`.
+- Commit: `baa079e Stage E2: implement private ECR, OIDC and optional EKS foundation`.
 - Added immutable/scanned/encrypted ECR with bounded lifecycle retention, an
   optional main-branch-scoped GitHub OIDC image-push role, and an opt-in EKS
   control plane using private subnets, a private API endpoint, and a rotating
@@ -625,7 +600,7 @@ dates.
 
 ### Implementation commit
 
-- Commit title: `Stage E3: deploy immutable images with Argo CD overlays`.
+- Commit: `35ba51e Stage E3: deploy immutable images with Argo CD overlays`.
 - Added a main-branch GitHub Actions workflow that assumes the repository-
   scoped AWS OIDC role and pushes commit-SHA-tagged images to ECR. Added
   separate dev/stage Kustomize overlays and Argo CD Applications; dev
@@ -653,7 +628,7 @@ dates.
 
 ### Tests-first commit
 
-- Commit title: `Stage E4: define external Datadog OTLP configuration`.
+- Commit: `6e70bf5 Stage E4: define external Datadog OTLP configuration`.
 - Test: fake API key and regional trace/metrics endpoints bind from environment
   without making a network request or exposing credentials in source.
 - Expected-red command:
@@ -667,3 +642,25 @@ dates.
   `spotlessCheck checkstyleTest` **passed in 1m 7.420s**.
 - SpotBugs and JaCoCo coverage verification were not run for this tests-only
   commit.
+
+### Implementation commit
+
+- Commit: `e4f4445 Stage E4: wire Datadog credentials to optional OTLP exporters`.
+- Bound `DD_API_KEY` as the OTLP header for both traces and metrics, retained
+  externally configurable regional endpoints, and kept exporters disabled by
+  default. README documents the opt-in environment variables; ADR 0019 is
+  accepted. No real API key or Datadog connection was used.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.observability.DatadogOtlpConfigurationTest`
+  — **BUILD SUCCESSFUL, 1m 32.415s**; one configuration test passed without
+  network access.
+- The first `.\gradlew.bat --no-daemon check -x :test --profile`:
+  **FAILED, 1m 43.013s** because `AsyncShadowExecutorTest` timed out. Isolated
+  retry `.\gradlew.bat --no-daemon :pricing-core:test --tests com.lab.pricing.core.shadow.AsyncShadowExecutorTest`
+  — **BUILD SUCCESSFUL, 41.355s**. Full quality retry
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 1m 50.508s**; Checkstyle, Spotless, SpotBugs,
+  pricing-core tests, and its JaCoCo coverage gate passed.
+- CI and live Datadog export were not run; a real account key remains an
+  external prerequisite.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 42.657s**. Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
