@@ -51,6 +51,8 @@ See [`docs/architecture.md`](docs/architecture.md),
 [`docs/adr`](docs/adr/README.md) decision records.
 The curated implementation history and measured checks are tracked in
 [`docs/verification-log.md`](docs/verification-log.md).
+The staged non-production cloud plan is documented in
+[`docs/cloud-deployment-plan.md`](docs/cloud-deployment-plan.md).
 
 ## Build and Tests
 
