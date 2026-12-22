@@ -1,4 +1,6 @@
 spring:
+  application:
+    name: pricing-shadow-lab
   batch:
     job:
       enabled: false
@@ -29,3 +31,23 @@ pricing:
   kafka:
     enabled: ${PRICING_KAFKA_ENABLED:false}
     topic: ${PRICING_KAFKA_TOPIC:price-updates}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+  tracing:
+    sampling:
+      probability: ${OTEL_TRACING_SAMPLING_PROBABILITY:0.1}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          enabled: ${OTEL_TRACING_ENABLED:false}
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTEL_METRICS_ENABLED:false}
+        url: ${OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:http://localhost:4318/v1/metrics}
+        step: ${OTEL_METRICS_EXPORT_STEP:60s}
