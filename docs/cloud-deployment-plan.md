@@ -119,7 +119,7 @@ foundation outputs:
 | `TF_STATE_BUCKET` | Bootstrap output `terraform_state_bucket_name` |
 | `AWS_TERRAFORM_PLAN_ROLE_ARN` | Bootstrap output `terraform_plan_role_arn` |
 | `AWS_TERRAFORM_APPLY_ROLE_ARN` | Bootstrap output `terraform_apply_role_arn` |
-| `GITHUB_OIDC_PROVIDER_ARN` | Bootstrap output `github_oidc_provider_arn` |
+| `AWS_GITHUB_OIDC_PROVIDER_ARN` | Bootstrap output `github_oidc_provider_arn` |
 | `AWS_ECR_PUSH_ROLE_ARN` | Foundation output `github_actions_role_arn` |
 | `ECR_REPOSITORY` | Foundation output `ecr_repository_url` |
 
