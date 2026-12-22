@@ -453,3 +453,24 @@ dates.
   continues to receive `DD_API_KEY` from the external environment.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 1m 28.842s**. Spotless and
   main/test Checkstyle passed.
+
+## Stage D2 — Declarative Container and Cloud Delivery
+
+### Tests-first commit
+
+- Commit title: `Stage D2: define container and cloud delivery contracts`.
+- Tests: container runtime is non-root and embeds no secrets; Kubernetes
+  deployment uses health probes, resource bounds, and external Secret
+  references; local Kustomize and Argo CD point to the intended overlay; the
+  mock-provider Terraform test enforces private, encrypted, cost-bounded Aurora.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.KubernetesDeploymentManifestTest`
+  — **FAILED, 1m 27.836s** because the local ConfigMap uses
+  `OTEL_METRICS_EXPORT_ENABLED` instead of the application's
+  `OTEL_METRICS_ENABLED` switch.
+- `terraform test -no-color` with only the test file and lockfile present:
+  **FAILED, 13.636s**; the four assertions cannot resolve the withheld Aurora
+  module resources, as expected for tests-first.
+- Terraform 1.17.0 was downloaded to a temporary directory and SHA-256
+  verified against HashiCorp's published checksums. The binary and provider
+  cache are local validation tooling only.
+- Spotless/Checkstyle and implementation verification: pending.
