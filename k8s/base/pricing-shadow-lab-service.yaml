@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricing-shadow-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: pricing-shadow-lab
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
