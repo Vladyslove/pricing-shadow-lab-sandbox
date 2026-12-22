@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/pricing-routing")
 public class PricingRoutingRestController {
 
-    private final DatabaseBackedPricingRouter pricingRouter;
+    private final PricingRequestRouter pricingRouter;
 
-    public PricingRoutingRestController(DatabaseBackedPricingRouter pricingRouter) {
+    public PricingRoutingRestController(PricingRequestRouter pricingRouter) {
         this.pricingRouter =
                 Objects.requireNonNull(pricingRouter, "pricingRouter must not be null");
     }

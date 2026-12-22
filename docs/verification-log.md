@@ -502,3 +502,49 @@ dates.
 - GitLab CI was not run; the remote is GitHub.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 49.583s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
+
+## Follow-Up Roadmap — Environment Routing
+
+### Tests-first commit
+
+- Commit title: `Stage E1: define dev/stage routing configuration behavior`.
+- The context-runner test verifies distinct dev/stage bucket modes, canary
+  selection, and that changing an environment property source does not affect a
+  running router until a new application context starts.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.persistence.EnvironmentPricingRouterTest`
+  — **FAILED, 1m 7.876s** because the environment properties and router
+  adapters do not exist yet; seven missing production symbols were reported.
+- First `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **FAILED, 40.793s** due to formatting; `.\gradlew.bat --no-daemon spotlessApply`
+  — **BUILD SUCCESSFUL, 35.575s**. Since the intentional red compile prevents
+  `checkstyleTest`, `.\gradlew.bat --no-daemon spotlessCheck checkstyleMain`
+  — **BUILD SUCCESSFUL, 1m 3.555s**.
+- SpotBugs and JaCoCo coverage verification were not run for this tests-only
+  commit.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 41.642s**; Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
+
+### Implementation commit
+
+- Commit title: `Stage E1: add environment-backed dev/stage routing profiles`.
+- Added bindable `pricing.routing` properties, a profile-selected environment
+  router, and `application-dev.yml`/`application-stage.yml` routing values.
+  PostgreSQL remains the default source when no profile source is selected.
+  Existing contexts keep their startup-bound values; changes apply after an
+  application context/pod restart. ADR 0016 is accepted, and the roadmap now
+  records the follow-ups from the previous copy.
+- Targeted command:
+  `$env:DOCKER_HOST='npipe:////./pipe/docker_engine'; .\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.EnvironmentPricingRouterTest --tests com.lab.pricing.persistence.PricingRuntimeFlagsIntegrationTest`
+  — **BUILD SUCCESSFUL, 2m 22.612s**; one profile test and three PostgreSQL
+  routing tests passed, none skipped. The root JaCoCo report ran.
+- Quality command:
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 2m 31.920s**. Root Checkstyle, SpotBugs, Spotless and
+  pricing-core tests/JaCoCo coverage gate passed. Root tests were excluded
+  because the focused tests ran separately.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 46.234s**. Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
+- CI and cloud provisioning were not run.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 41.642s**; Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).

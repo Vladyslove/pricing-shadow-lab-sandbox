@@ -24,8 +24,8 @@ playful placeholder labels. This project is not affiliated with either team.
   audit records, and deterministic shadow comparisons.
 - A Spring Boot application with REST/OpenAPI, GraphQL, PostgreSQL/Flyway,
   Envers, Kafka/Avro, and Spring Batch examples.
-- PostgreSQL-backed bucket routing and a shared kill switch in the current
-  application prototype.
+- PostgreSQL-backed bucket routing by default, plus version-controlled
+  `dev` and `stage` profile flags that apply on application restart.
 - Micrometer observations, Actuator metrics, OTLP tracing configuration, and
   optional Datadog Agent configuration.
 - Docker and Kubernetes/Kustomize/Argo CD deployment examples, plus a
