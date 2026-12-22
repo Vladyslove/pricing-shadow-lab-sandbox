@@ -309,7 +309,7 @@ dates.
   JaCoCo report ran; a root coverage-verification gate is not configured.
 - The first `.\gradlew.bat --no-daemon check -x :test --profile`:
   **FAILED, 1m 27.845s** because the new annotation needed repository
-  formatting. `.\gradlew.bat --no-daemon spotlessApply`:
+  formatting. `.\gradlew.bat --no-daemon spo'tlessApply`:
   **BUILD SUCCESSFUL, 27.790s**. Final
   `.\gradlew.bat --no-daemon check -x :test --profile`:
   **BUILD SUCCESSFUL, 2m 9.854s**. Checkstyle, SpotBugs, Spotless, pricing-core
