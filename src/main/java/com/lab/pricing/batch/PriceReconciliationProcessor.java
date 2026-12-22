@@ -4,7 +4,7 @@ import com.lab.pricing.core.shadow.ShadowComparator;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
-import org.springframework.batch.item.ItemProcessor;
+import org.springframework.batch.infrastructure.item.ItemProcessor;
 import org.springframework.stereotype.Component;
 
 @Component

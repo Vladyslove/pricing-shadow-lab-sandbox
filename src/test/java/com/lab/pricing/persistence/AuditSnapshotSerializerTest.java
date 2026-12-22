@@ -2,7 +2,6 @@ package com.lab.pricing.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lab.pricing.core.model.Bucket;
 import com.lab.pricing.core.model.FxQuote;
 import com.lab.pricing.core.model.Money;
@@ -13,6 +12,7 @@ import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 class AuditSnapshotSerializerTest {
 
@@ -30,7 +30,8 @@ class AuditSnapshotSerializerTest {
                                         2, true)),
                         new BigDecimal("5"), new Money(new BigDecimal("1.00"), pln),
                         new BigDecimal("0.19"), false, quote, pln);
-        AuditSnapshotSerializer serializer = new AuditSnapshotSerializer(new ObjectMapper());
+        AuditSnapshotSerializer serializer =
+                new AuditSnapshotSerializer(JsonMapper.builder().build());
 
         String snapshot = serializer.serializeInputs(inputs);
 

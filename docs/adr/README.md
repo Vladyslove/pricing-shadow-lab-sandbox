@@ -18,3 +18,4 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0012: Read shared runtime routing configuration from PostgreSQL](0012-postgresql-runtime-routing.md)
 - [ADR 0013: Use Micrometer observations and OTLP](0013-micrometer-otlp-observability.md)
 - [ADR 0014: Keep cloud delivery declarative and cost bounded](0014-cloud-delivery.md)
+- [ADR 0015: Keep the framework baseline on patched dependencies](0015-patched-framework-baseline.md)

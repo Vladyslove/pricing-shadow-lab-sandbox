@@ -330,3 +330,34 @@ dates.
   root coverage verification was not configured for this test.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 31.861s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
+
+## Dependency Alert Remediation
+
+- The screenshot listed critical Tomcat, Spring Web MVC, Netty, and
+  HttpComponents alerts. Boot 3.5.15 and 3.5.16 both resolved Spring 6.2.19,
+  Tomcat 10.1.55, Netty 4.1.135.Final, and HttpClient 5.5.2 in the BOM.
+- Upgraded the Spring Boot plugin and BOM to 4.2.1, DGS to 12.2.0, and
+  Springdoc to 3.3.0. Added Boot 4 Kafka, Flyway, and MVC-test starters and
+  migrated the code to Jackson 3 and Spring Batch 6 APIs.
+- The Boot 4.2.1 BOM resolves Spring 7.1.1, Tomcat 11.0.30, Netty 4.2.22.Final,
+  and manages HttpClient 5.6.5. The local runtime/test graphs do not currently
+  include HttpClient 5.
+- `.\gradlew.bat --no-daemon :compileTestJava`:
+  **BUILD SUCCESSFUL, 46.328s** after the Batch 6 and Boot 4 test-package
+  migrations.
+- `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.persistence.AuditSnapshotSerializerTest --tests com.lab.pricing.persistence.PriceCalculationOpenApiContractTest`
+  — **BUILD SUCCESSFUL, 1m 41.895s**, two tests passed.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.batch.PriceReconciliationProcessorTest --tests com.lab.pricing.batch.PriceReconciliationBatchIntegrationTest`
+  — **BUILD SUCCESSFUL, 2m 7.717s**, four tests passed against Podman.
+- The selected 17-test run had one transient Podman `NoHttpResponse` while
+  starting PostgreSQL (**3m 37.432s**); the other 16 tests passed. Retrying
+  `PricingApiIntegrationTest` alone succeeded (**2m 31.015s**).
+- Final local quality gates:
+  `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 2m 27.437s**. Spotless, Checkstyle, SpotBugs, pricing-core
+  tests, and its JaCoCo coverage gate passed. Root tests were excluded because
+  focused tests ran separately.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 30.389s**. Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).
+- GitHub Dependency Submission will refresh the dependency graph after this
+  change is pushed; Dependabot alert closure remains to be verified.

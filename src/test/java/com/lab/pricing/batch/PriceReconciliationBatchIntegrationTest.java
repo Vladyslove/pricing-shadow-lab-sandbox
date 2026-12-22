@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.BatchStatus;
-import org.springframework.batch.core.Job;
-import org.springframework.batch.core.JobExecution;
-import org.springframework.batch.core.JobParameters;
-import org.springframework.batch.core.JobParametersBuilder;
-import org.springframework.batch.core.launch.JobLauncher;
+import org.springframework.batch.core.job.Job;
+import org.springframework.batch.core.job.JobExecution;
+import org.springframework.batch.core.job.parameters.JobParameters;
+import org.springframework.batch.core.job.parameters.JobParametersBuilder;
+import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,7 +37,7 @@ class PriceReconciliationBatchIntegrationTest {
                     .withUsername("pricing").withPassword("pricing");
 
     @Autowired
-    private JobLauncher jobLauncher;
+    private JobOperator jobOperator;
 
     @Autowired
     @Qualifier("priceReconciliationJob")
@@ -91,13 +91,13 @@ class PriceReconciliationBatchIntegrationTest {
                 new JobParametersBuilder().addString("bucket", Bucket.TOURS.name())
                         .addLong("run.id", 9001L).toJobParameters();
 
-        JobExecution failedRun = jobLauncher.run(reconciliationJob, parameters);
+        JobExecution failedRun = jobOperator.start(reconciliationJob, parameters);
         jdbcTemplate.update("""
                 UPDATE price_reconciliation_candidate
                 SET legacy_rounding_mode = 'HALF_UP'
                 WHERE id = ? AND source_version = 1
                 """, candidate.id());
-        JobExecution restartedRun = jobLauncher.run(reconciliationJob, parameters);
+        JobExecution restartedRun = jobOperator.start(reconciliationJob, parameters);
 
         assertEquals(BatchStatus.FAILED, failedRun.getStatus());
         assertEquals(BatchStatus.COMPLETED, restartedRun.getStatus());
@@ -168,7 +168,7 @@ class PriceReconciliationBatchIntegrationTest {
         JobParameters parameters =
                 new JobParametersBuilder().addString("bucket", bucket).addLong("run.id", runId)
                         .toJobParameters();
-        return jobLauncher.run(reconciliationJob, parameters);
+        return jobOperator.start(reconciliationJob, parameters);
     }
 
     private record CandidateValues(UUID id, String orderId, Bucket bucket, String legacyTotal,

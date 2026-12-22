@@ -1,7 +1,5 @@
 package com.lab.pricing.persistence;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lab.pricing.core.model.FxQuote;
 import com.lab.pricing.core.model.Money;
 import com.lab.pricing.core.model.OrderContext;
@@ -9,6 +7,8 @@ import com.lab.pricing.core.model.OrderItem;
 import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class AuditSnapshotSerializer {
@@ -63,7 +63,7 @@ public class AuditSnapshotSerializer {
     private String writeValue(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not serialize immutable price audit snapshot.",
                     exception);
         }
