@@ -546,5 +546,19 @@ dates.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 46.234s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
 - CI and cloud provisioning were not run.
-- `git hook run pre-commit`: **BUILD SUCCESSFUL, 41.642s**; Spotless and
+
+## Follow-Up Roadmap — AWS Foundation
+
+### Tests-first commit
+
+- Commit title: `Stage E2: define private AWS foundation guardrails`.
+- Terraform mock tests cover immutable/scanned ECR, disabled EKS by default,
+  main-branch-only GitHub OIDC trust, and private subnet/API settings when EKS
+  is explicitly enabled.
+- `terraform test -no-color` in `terraform/aws-foundation` with only the test
+  harness and provider lock present — **FAILED, 12.447s** because the ECR/EKS
+  resources were not declared; two dependent runs were skipped.
+- `terraform fmt -check -recursive terraform/aws-foundation`:
+  **BUILD SUCCESSFUL, 0.177s**.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 53.787s**; Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
