@@ -58,6 +58,8 @@ jobs:
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
       AWS_TERRAFORM_PLAN_ROLE_ARN: ${{ vars.AWS_TERRAFORM_PLAN_ROLE_ARN }}
       TF_VAR_github_oidc_provider_arn: ${{ vars.AWS_GITHUB_OIDC_PROVIDER_ARN }}
+      TF_VAR_github_repository_owner_id: ${{ vars.AWS_GITHUB_REPOSITORY_OWNER_ID }}
+      TF_VAR_github_repository_id: ${{ vars.AWS_GITHUB_REPOSITORY_ID }}
       TF_VAR_enable_github_actions_role: "true"
     steps:
       - name: Check out source
@@ -74,7 +76,8 @@ jobs:
         run: |
           set -euo pipefail
           for name in AWS_REGION TF_STATE_BUCKET AWS_TERRAFORM_PLAN_ROLE_ARN \
-            TF_VAR_github_oidc_provider_arn; do
+            TF_VAR_github_oidc_provider_arn TF_VAR_github_repository_owner_id \
+            TF_VAR_github_repository_id; do
             if [[ -z "${!name}" ]]; then
               echo "Missing required GitHub Actions variable: $name" >&2
               exit 1
@@ -160,6 +163,8 @@ jobs:
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
       AWS_TERRAFORM_APPLY_ROLE_ARN: ${{ vars.AWS_TERRAFORM_APPLY_ROLE_ARN }}
       TF_VAR_github_oidc_provider_arn: ${{ vars.AWS_GITHUB_OIDC_PROVIDER_ARN }}
+      TF_VAR_github_repository_owner_id: ${{ vars.AWS_GITHUB_REPOSITORY_OWNER_ID }}
+      TF_VAR_github_repository_id: ${{ vars.AWS_GITHUB_REPOSITORY_ID }}
       TF_VAR_enable_github_actions_role: "true"
     steps:
       - name: Check out the planned commit
@@ -178,7 +183,8 @@ jobs:
         run: |
           set -euo pipefail
           for name in AWS_REGION TF_STATE_BUCKET AWS_TERRAFORM_APPLY_ROLE_ARN \
-            TF_VAR_github_oidc_provider_arn; do
+            TF_VAR_github_oidc_provider_arn TF_VAR_github_repository_owner_id \
+            TF_VAR_github_repository_id; do
             if [[ -z "${!name}" ]]; then
               echo "Missing required GitHub Actions variable: $name" >&2
               exit 1
