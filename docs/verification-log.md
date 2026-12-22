@@ -801,33 +801,10 @@ dates.
   **BUILD SUCCESSFUL, 2m 18.303s**; Spotless, Checkstyle, SpotBugs,
   pricing-core tests, and its JaCoCo coverage verification passed. Root tests
   were excluded because the focused workflow test ran separately.
-- Read-only local bootstrap plan — **PASS, 16.945s**, 0 to add, 2 to change,
-  0 to destroy; only the plan/apply role OIDC trust policies change. The
-  temporary plan file was removed. AWS trust updates were not applied.
-- GitHub CI is pending for this follow-up PR. No GitHub Plan or AWS Apply has
-  succeeded with the immutable subject yet.
-
-### Implementation commit
-
-- Commit: this implementation commit,
-  `fix: trust immutable GitHub OIDC subject IDs`.
-- Updated bootstrap plan/apply and ECR-publisher trust subjects to use GitHub's
-  immutable owner and repository IDs. Added matching Terraform inputs and
-  repository variables to the GitHub workflow and documented how to obtain the
-  IDs without committing them.
-- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
-  — **BUILD SUCCESSFUL, 1m 11.794s**; workflow contract tests passed.
-- `terraform fmt -check -recursive terraform` — **PASS, 0.202s**.
-- Terraform module initialization, validation, and mocked tests — **PASS**:
-  bootstrap: 5 tests in 13.286s; AWS foundation: 3 tests in 9.492s; Aurora:
-  1 test in 9.951s.
-- `.\gradlew.bat --no-daemon check -x :test --profile` —
-  **BUILD SUCCESSFUL, 2m 18.303s**; Spotless, Checkstyle, SpotBugs,
-  pricing-core tests, and its JaCoCo coverage verification passed. Root tests
-  were excluded because the focused workflow test ran separately.
-- A read-only local bootstrap plan showed exactly two in-place role-trust
-  updates and zero creates/deletes. The plan artifact was removed; AWS role
-  updates are pending explicit approval. The GitHub owner/repository ID
-  variables and corrected trust policy have not yet been applied together.
-- GitHub CI and Apply are pending this PR; the failed main workflow run
+- Read-only local bootstrap plan:
+  `terraform -chdir=terraform/bootstrap plan -input=false -var ... -out=.terraform/oidc-subject.tfplan`
+  — **PASS, 17.024s**, 0 to add, 2 to change, 0 to destroy. Only the plan/apply
+  role trust policies switch to the immutable OIDC subject. The saved plan is
+  local and has not been applied; wait for PR merge, then verify it is current.
+- GitHub CI for this follow-up PR is pending. The failed main workflow run
   `51140044560` never reached Terraform plan, and its Apply job was skipped.
