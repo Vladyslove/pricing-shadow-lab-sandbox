@@ -118,6 +118,12 @@ a reviewed Git change. Argo CD auto-syncs `dev`; `stage` requires an explicit
 sync. Both overlays expect a preconfigured External Secrets Operator
 `ClusterSecretStore` named `aws-secrets-manager`.
 
+Terraform pull requests run formatting, validation, and mocked tests without
+AWS credentials. A manual workflow dispatch from `main` displays a saved plan
+before an environment-approved apply. See
+[`docs/cloud-deployment-plan.md`](docs/cloud-deployment-plan.md) for the
+one-time OIDC bootstrap, state migration, and GitHub Environment setup.
+
 ## Optional Datadog Exercise
 
 `compose.datadog.yml` reads `DD_API_KEY` from the process environment and does

@@ -1,24 +1,31 @@
 package com.lab.pricing.architecture;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.Yaml;
 
 class TerraformGithubActionsWorkflowTest {
 
     @Test
     void pullRequestsValidateTerraformWithoutApplying() throws IOException {
         String workflow = readWorkflow();
+        int validateStart = workflow.indexOf("  validate:");
+        int planStart = workflow.indexOf("  plan:", validateStart);
 
         assertTrue(workflow.contains("pull_request:"));
         assertTrue(workflow.contains("terraform fmt -check -recursive"));
-        assertTrue(workflow.contains("terraform validate"));
-        assertTrue(workflow.contains("terraform test"));
-        assertFalse(workflow.contains("terraform apply"));
+        assertTrue(workflow.contains("terraform -chdir=\"$module\" validate"));
+        assertTrue(workflow.contains("terraform -chdir=\"$module\" test"));
+        assertTrue(validateStart >= 0);
+        assertTrue(planStart > validateStart);
+        assertFalse(workflow.substring(validateStart, planStart).contains("terraform apply"));
     }
 
     @Test
@@ -31,10 +38,15 @@ class TerraformGithubActionsWorkflowTest {
         assertTrue(workflow.contains("GITHUB_STEP_SUMMARY"));
         assertTrue(workflow.contains("actions/upload-artifact@"));
         assertTrue(workflow.contains("actions/download-artifact@"));
+        assertTrue(workflow.contains("id-token: write"));
+        assertTrue(workflow.contains("environment: aws-terraform-plan"));
         assertTrue(workflow.contains("environment: aws-terraform-apply"));
+        assertTrue(workflow.contains("role-to-assume:"));
         assertTrue(workflow.contains("needs: plan"));
         assertTrue(workflow.contains("terraform apply -input=false tfplan"));
         assertFalse(workflow.contains("terraform apply -auto-approve"));
+        assertFalse(workflow.contains("AWS_ACCESS_KEY_ID"));
+        assertInstanceOf(Map.class, new Yaml().load(workflow));
     }
 
     private String readWorkflow() throws IOException {
