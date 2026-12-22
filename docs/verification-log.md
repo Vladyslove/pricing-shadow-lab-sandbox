@@ -359,5 +359,6 @@ dates.
   focused tests ran separately.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 30.389s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
-- GitHub Dependency Submission will refresh the dependency graph after this
-  change is pushed; Dependabot alert closure remains to be verified.
+- GitHub Automatic Dependency Submission run `50940635800` completed
+  **successfully** after the push. Dependabot alert closure remains to be
+  verified; the alert-count warning at push time preceded this snapshot.

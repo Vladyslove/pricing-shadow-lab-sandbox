@@ -24,3 +24,5 @@ the BOM rather than applying independent version overrides.
   updates and tests.
 - Dependency submission must be refreshed after the upgrade; remaining alerts
   need individual review rather than blanket dismissal.
+- A successful dependency submission refreshes the graph but does not by itself
+  prove every Dependabot alert has closed.
