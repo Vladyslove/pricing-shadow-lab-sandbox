@@ -10,10 +10,12 @@ run "terraform_state_is_private_versioned_and_encrypted" {
   command = apply
 
   variables {
-    aws_region          = "eu-north-1"
-    expected_account_id = "123456789012"
-    name_prefix         = "pricing-lab"
-    github_repository   = "Vladyslove/pricing-shadow-lab-sandbox"
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "123456789012"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
   }
 
   assert {
@@ -52,16 +54,21 @@ run "github_roles_are_scoped_to_named_environments" {
   command = plan
 
   variables {
-    aws_region          = "eu-north-1"
-    expected_account_id = "123456789012"
-    name_prefix         = "pricing-lab"
-    github_repository   = "Vladyslove/pricing-shadow-lab-sandbox"
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "123456789012"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
   }
 
   assert {
     condition = strcontains(
       aws_iam_role.terraform_plan.assume_role_policy,
-      "repo:Vladyslove/pricing-shadow-lab-sandbox:environment:aws-terraform-plan"
+      join("", [
+        "repo:Vladyslove@12345678/pricing-shadow-lab-sandbox@1234567890:",
+        "environment:aws-terraform-plan"
+      ])
     )
     error_message = "The plan role must trust only the plan environment."
   }
@@ -69,7 +76,10 @@ run "github_roles_are_scoped_to_named_environments" {
   assert {
     condition = strcontains(
       aws_iam_role.terraform_apply.assume_role_policy,
-      "repo:Vladyslove/pricing-shadow-lab-sandbox:environment:aws-terraform-apply"
+      join("", [
+        "repo:Vladyslove@12345678/pricing-shadow-lab-sandbox@1234567890:",
+        "environment:aws-terraform-apply"
+      ])
     )
     error_message = "The apply role must trust only the protected apply environment."
   }
@@ -87,10 +97,12 @@ run "plan_role_cannot_mutate_ecr" {
   command = plan
 
   variables {
-    aws_region          = "eu-north-1"
-    expected_account_id = "123456789012"
-    name_prefix         = "pricing-lab"
-    github_repository   = "Vladyslove/pricing-shadow-lab-sandbox"
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "123456789012"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
   }
 
   assert {
@@ -122,10 +134,12 @@ run "plan_role_cannot_write_terraform_state" {
   command = plan
 
   variables {
-    aws_region          = "eu-north-1"
-    expected_account_id = "123456789012"
-    name_prefix         = "pricing-lab"
-    github_repository   = "Vladyslove/pricing-shadow-lab-sandbox"
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "123456789012"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
   }
 
   assert {
@@ -142,10 +156,12 @@ run "bootstrap_rejects_an_unexpected_aws_account" {
   command = plan
 
   variables {
-    aws_region          = "eu-north-1"
-    expected_account_id = "999999999999"
-    name_prefix         = "pricing-lab"
-    github_repository   = "Vladyslove/pricing-shadow-lab-sandbox"
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "999999999999"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
   }
 
   expect_failures = [
