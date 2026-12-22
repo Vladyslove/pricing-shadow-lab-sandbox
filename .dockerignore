@@ -5,3 +5,7 @@
 **/.classpath
 **/.project
 **/.settings
+terraform/**/.terraform
+terraform/**/*.tfstate
+terraform/**/*.tfstate.*
+terraform/**/*.tfplan

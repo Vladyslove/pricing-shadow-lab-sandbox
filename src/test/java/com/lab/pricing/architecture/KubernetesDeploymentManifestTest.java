@@ -48,13 +48,30 @@ class KubernetesDeploymentManifestTest {
     }
 
     @Test
+    void podAndApplicationContainerUseRestrictedSecurityContexts() throws IOException {
+        Map<?, ?> deployment = readYaml("k8s/base/pricing-shadow-lab-deployment.yaml");
+        Map<?, ?> spec = asMap(deployment.get("spec"));
+        Map<?, ?> template = asMap(spec.get("template"));
+        Map<?, ?> podSpec = asMap(template.get("spec"));
+        List<?> containers = (List<?>) podSpec.get("containers");
+        Map<?, ?> application = asMap(containers.getFirst());
+        Map<?, ?> containerSecurity = asMap(application.get("securityContext"));
+        Map<?, ?> capabilities = asMap(containerSecurity.get("capabilities"));
+
+        assertTrue(Boolean.TRUE.equals(asMap(podSpec.get("securityContext")).get("runAsNonRoot")));
+        assertFalse(Boolean.TRUE.equals(containerSecurity.get("allowPrivilegeEscalation")));
+        assertTrue(Boolean.TRUE.equals(containerSecurity.get("readOnlyRootFilesystem")));
+        assertEquals(List.of("ALL"), capabilities.get("drop"));
+    }
+
+    @Test
     void localOverlayUsesBaseAndExplicitImageTag() throws IOException {
         Map<?, ?> overlay = readYaml("k8s/overlays/local/kustomization.yaml");
 
         assertEquals(List.of("../../base"), overlay.get("resources"));
         Map<?, ?> image = asMap(((List<?>) overlay.get("images")).getFirst());
         assertEquals("pricing-shadow-lab", image.get("name"));
-        assertFalse(image.get("newTag").toString().isBlank());
+        assertEquals("4f-local", image.get("newTag"));
     }
 
     @Test
@@ -87,6 +104,9 @@ class KubernetesDeploymentManifestTest {
 
         assertEquals("k8s/overlays/local", source.get("path"));
         assertEquals("main", source.get("targetRevision"));
+        assertEquals(
+                "https://github.com/Vladyslove/pricing-shadow-lab-sandbox.git",
+                source.get("repoURL"));
         assertTrue(asMap(syncPolicy.get("automated")).containsKey("prune"));
         assertTrue(asMap(syncPolicy.get("automated")).containsKey("selfHeal"));
     }

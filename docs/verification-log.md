@@ -458,7 +458,7 @@ dates.
 
 ### Tests-first commit
 
-- Commit title: `Stage D2: define container and cloud delivery contracts`.
+- Commit: `12f122c Stage D2: define container and cloud delivery contracts`.
 - Tests: container runtime is non-root and embeds no secrets; Kubernetes
   deployment uses health probes, resource bounds, and external Secret
   references; local Kustomize and Argo CD point to the intended overlay; the
@@ -473,4 +473,32 @@ dates.
 - Terraform 1.17.0 was downloaded to a temporary directory and SHA-256
   verified against HashiCorp's published checksums. The binary and provider
   cache are local validation tooling only.
-- Spotless/Checkstyle and implementation verification: pending.
+- `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 1m 15.259s**.
+
+### Implementation commit
+
+- Commit title: `Stage D2: package and validate cost-bounded delivery assets`.
+- Added a non-root JRE container image, `.dockerignore` exclusions for
+  Terraform state/plans, hardened Kubernetes app settings, local OTLP-off
+  defaults, a GitHub Argo CD source URL, and the locked Aurora Terraform
+  example. ADR 0014 is accepted.
+- `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.architecture.KubernetesDeploymentManifestTest`
+  — **BUILD SUCCESSFUL, 1m 16.665s**; six manifest/image contract tests passed.
+- `kubectl kustomize k8s/overlays/local` — **passed, 1.354s**; the rendered
+  ConfigMap contains both OTLP export switches set to false.
+- Terraform 1.17.0 command:
+  `& $tf fmt -check -recursive terraform/aurora; & $tf -chdir=terraform/aurora validate -no-color; & $tf -chdir=terraform/aurora test -no-color`
+  — **BUILD SUCCESSFUL, 1m 6.674s**; the mock-provider cost-safety test passed.
+  No AWS plan/apply or cloud resource provisioning was run.
+- `podman build --tag pricing-shadow-lab:local .` — **BUILD SUCCESSFUL,
+  5m 11.672s**. Image inspection confirmed UID/GID `10001:10001` and the Java
+  entrypoint.
+- `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 3m 26.544s**. Checkstyle, Spotless, SpotBugs and the
+  pricing-core JaCoCo coverage gate passed. Root tests were run separately.
+- Datadog credentials and live SaaS export were not used; the agent remains
+  optional and reads its API key from the external environment.
+- GitLab CI was not run; the remote is GitHub.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 49.583s**. Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).

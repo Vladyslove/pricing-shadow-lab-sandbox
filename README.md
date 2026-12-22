@@ -49,6 +49,8 @@ See [`docs/architecture.md`](docs/architecture.md),
 [`docs/roadmap.md`](docs/roadmap.md),
 [`docs/glossary.md`](docs/glossary.md), and the
 [`docs/adr`](docs/adr/README.md) decision records.
+The curated implementation history and measured checks are tracked in
+[`docs/verification-log.md`](docs/verification-log.md).
 
 ## Build and Tests
 
@@ -100,9 +102,9 @@ without a cluster:
 kubectl kustomize k8s/overlays/local
 ```
 
-The Argo CD Application intentionally uses `GROUP/PROJECT` as a placeholder;
-set it to the GitLab repository URL before applying. Kubernetes Secrets must
-be created in the target cluster; credentials are not included in manifests.
+The Argo CD Application points to this GitHub repository. Kubernetes Secrets
+must be created in the target cluster; credentials are not included in
+manifests.
 The sample PostgreSQL volume uses `emptyDir` and loses data when its pod is
 recreated, so it is only suitable for a disposable local exercise.
 

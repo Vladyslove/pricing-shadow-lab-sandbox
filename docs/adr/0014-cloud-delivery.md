@@ -1,6 +1,6 @@
 # ADR 0014: Keep Cloud Delivery Declarative and Cost Bounded
 
-- Status: Proposed — delivery constraints are defined by tests
+- Status: Accepted for the local deployment example
 - Date: 2026-12-20
 
 ## Context
