@@ -18,7 +18,7 @@ class KubernetesDeploymentManifestTest {
 
     @Test
     void applicationDeploymentUsesHealthProbesResourcesAndSecretReferences() throws IOException {
-        Map<?, ?> deployment = readYaml("k8s/base/pricing-shadow-lab-deployment.yaml");
+        Map<?, ?> deployment = readYaml("k8s/base/application/pricing-shadow-lab-deployment.yaml");
 
         assertEquals("apps/v1", deployment.get("apiVersion"));
         assertEquals("Deployment", deployment.get("kind"));

@@ -581,3 +581,47 @@ dates.
   run. GitHub Actions/CI was not run for this feature branch.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 52.625s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
+
+## Follow-Up Roadmap — Immutable GitOps Delivery
+
+### Tests-first commit
+
+- Commit: `42d6fc8 Stage E3: define immutable GitOps promotion contracts`.
+- Tests: SHA-tagged images, separate dev/stage Argo applications, manual stage
+  promotion, ExternalSecret references, and a main-branch GitHub OIDC image
+  publishing workflow.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.GitOpsPromotionManifestTest`
+  — **FAILED, 1m 29.982s**, four tests failed because dev/stage overlays,
+  ExternalSecrets, and the image-publishing workflow are not present yet.
+- First `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **FAILED, 43.725s** because the new test needed repository formatting.
+  `.\gradlew.bat --no-daemon spotlessApply` — **BUILD SUCCESSFUL, 40s**
+  (Gradle-reported). Final `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **BUILD SUCCESSFUL, 40.180s**.
+
+### Implementation commit
+
+- Commit title: `Stage E3: deploy immutable images with Argo CD overlays`.
+- Added a main-branch GitHub Actions workflow that assumes the repository-
+  scoped AWS OIDC role and pushes commit-SHA-tagged images to ECR. Added
+  separate dev/stage Kustomize overlays and Argo CD Applications; dev
+  auto-syncs, stage requires an explicit sync. ExternalSecret resources refer
+  to environment-specific AWS Secrets Manager keys; no secret values are
+  committed. ADR 0018 is accepted.
+- `.\gradlew.bat --no-daemon :test --tests com.lab.pricing.architecture.GitOpsPromotionManifestTest`
+  — **BUILD SUCCESSFUL, 1m 11.868s**; four manifest/workflow contract tests
+  passed.
+- `kubectl kustomize` rendered `dev`, `stage`, and `local` overlays
+  successfully. Rendered dev/stage outputs contain the ExternalSecret resource
+  and immutable SHA tags; local OTLP exports remain disabled.
+- JShell with cached SnakeYAML parsed `.github/workflows/publish-image.yml`
+  and confirmed the `publish` job exists.
+- `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 52.421s**. Root Checkstyle, SpotBugs, Spotless and the
+  pricing-core JaCoCo coverage gate passed. Root tests were excluded because
+  focused tests ran separately.
+- No workflow was dispatched: AWS repository variables and cluster/External
+  Secrets Operator configuration are intentionally not provisioned here.
+- `git hook run pre-commit`: **BUILD SUCCESSFUL, 42.016s**. Spotless and
+  main/test Checkstyle passed (UP-TO-DATE).

@@ -1,0 +1,51 @@
+name: Publish immutable container
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .dockerignore
+      - Dockerfile
+      - build.gradle
+      - gradle/**
+      - pricing-core/**
+      - src/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ECR_PUSH_ROLE_ARN: ${{ vars.AWS_ECR_PUSH_ROLE_ARN }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Assume the repository-scoped AWS role
+        # v4.2.1
+        uses: aws-actions/configure-aws-credentials@b47578312673ae6fa5b5096b330d9fbac3d116df
+        with:
+          role-to-assume: ${{ env.AWS_ECR_PUSH_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sign in to ECR
+        uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
+
+      - name: Build and publish the commit-tagged image
+        shell: bash
+        run: |
+          if [[ -z "$ECR_REPOSITORY" ]]; then
+            echo "Set the ECR_REPOSITORY repository variable."
+            exit 1
+          fi
+          docker build --tag "$ECR_REPOSITORY:sha-$GITHUB_SHA" .
+          docker push "$ECR_REPOSITORY:sha-$GITHUB_SHA"

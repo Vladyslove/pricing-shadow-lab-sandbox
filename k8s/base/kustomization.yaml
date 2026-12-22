@@ -3,8 +3,5 @@ kind: Kustomization
 namespace: pricing-shadow-lab
 resources:
   - namespace.yaml
-  - config-map.yaml
-  - pricing-postgres-service.yaml
-  - pricing-postgres.yaml
-  - pricing-shadow-lab-deployment.yaml
-  - pricing-shadow-lab-service.yaml
+  - application
+  - postgres
