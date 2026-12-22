@@ -706,6 +706,15 @@ dates.
   test task was excluded because the focused workflow test ran separately.
 - `git hook run pre-commit` — **BUILD SUCCESSFUL, 28.566s**; Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
-- The workflow has not yet run on GitHub. AWS bootstrap, S3 state migration,
-  IAM/OIDC creation, and all Terraform apply operations remain pending. No
-  cloud resources were created by this feature work.
+- First GitHub Terraform workflow run `51127052785` —
+  **FAILED, validate job 14s** because the provider lock files lacked Linux
+  package checksums. Added checksums with
+  `terraform providers lock -platform=linux_amd64 -platform=windows_amd64`;
+  `terraform init -backend=false -input=false -lockfile=readonly` then passed
+  for all three modules.
+- Corrected PR workflow run `51128506472` — **PASS, validate 36s**. Dependency
+  submission run `51128486053` — **PASS, 38s**. Plan and Apply were skipped on
+  the pull request as designed; no AWS credentials were used.
+- The manual main-branch plan/apply run remains pending bootstrap, S3 state
+  migration, GitHub variables, and protected Environment setup. No cloud
+  resources were created by this feature work.
