@@ -625,3 +625,22 @@ dates.
   Secrets Operator configuration are intentionally not provisioned here.
 - `git hook run pre-commit`: **BUILD SUCCESSFUL, 42.016s**. Spotless and
   main/test Checkstyle passed (UP-TO-DATE).
+
+## Follow-Up Roadmap — Datadog OTLP Integration
+
+### Tests-first commit
+
+- Commit title: `Stage E4: define external Datadog OTLP configuration`.
+- Test: fake API key and regional trace/metrics endpoints bind from environment
+  without making a network request or exposing credentials in source.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.observability.DatadogOtlpConfigurationTest`
+  — **FAILED, 1m 40.969s** because the `DD_API_KEY` header mapping was not
+  configured.
+- First `.\gradlew.bat --no-daemon spotlessCheck checkstyleTest`:
+  **FAILED, 42.722s** due to formatting. `.\gradlew.bat --no-daemon spotlessApply`
+  — **BUILD SUCCESSFUL, 37.298s**. First style rerun found a 104-character
+  Checkstyle line (**1m 20.977s**); after wrapping it,
+  `spotlessCheck checkstyleTest` **passed in 1m 7.420s**.
+- SpotBugs and JaCoCo coverage verification were not run for this tests-only
+  commit.
