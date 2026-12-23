@@ -24,3 +24,5 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0018: Promote immutable images through GitOps](0018-immutable-gitops-promotion.md)
 - [ADR 0019: Send OTLP telemetry to Datadog with external credentials](0019-external-datadog-otlp.md)
 - [ADR 0020: Review Terraform plans and gate GitHub Actions applies](0020-github-actions-terraform-delivery.md)
+- [ADR 0021: Keep reliable workflow rules in a transport-neutral core](0021-transport-neutral-workflow-core.md)
+- [ADR 0022: Keep observability instrumentation vendor-neutral](0022-vendor-neutral-observability.md)

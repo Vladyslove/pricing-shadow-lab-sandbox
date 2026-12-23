@@ -77,3 +77,28 @@ than copied wholesale.
    saved resource plan from `main`, and gate application behind a reviewed
    GitHub Environment. Bootstrap OIDC and remote state with a one-time,
    operator-approved Terraform apply. ADR 0020.
+
+## G — Domain-Neutral Reliability Workflows
+
+The pricing migration scenario remains one vertical example. The platform
+direction is reusable integration and workflow reliability inside the existing
+modular monolith; this does not imply a production system or client.
+
+1. **Workflow lifecycle core** — tenant-scoped idempotency identity, explicit
+   execution transitions, bounded attempts, jittered backoff, and terminal
+   dead-letter state. Persistence and transport are deliberately separate.
+   ADR 0021.
+2. **Durable workflow API and storage** — atomically persist execution state
+   and an outbox record; add tenant-scoped uniqueness, payload fingerprints,
+   concurrency control, and failure-window tests.
+3. **Transport adapters** — compare SQS for independent work delivery with
+   Kafka for retained/replayable event streams; add DLQ and idempotent consumer
+   behavior.
+4. **Operations and telemetry** — queue-age and workflow SLOs, bounded metrics,
+   sampled traces, dashboards, runbooks, and cost-aware failure exercises.
+5. **AWS/GitOps deployment** — add only the VPC/worker/networking needed for
+   the chosen exercise, keep Plan visible and Apply approval-gated, and
+   time-box disposable EKS/Argo CD resources.
+6. **Tooling-neutral observability** — retain OpenTelemetry/Prometheus
+   instrumentation and compare hosted Grafana, New Relic, Datadog, and
+   CloudWatch using measured volume and account limits. ADR 0022.
