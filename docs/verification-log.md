@@ -824,8 +824,7 @@ dates.
 
 ### Implementation commit
 
-- Commit: this implementation commit,
-  `feat: add transport-neutral workflow lifecycle core`.
+- Commit: `de209a9 feat: add transport-neutral workflow lifecycle core`.
 - Added the pure-Java `workflow-core` subproject and immutable tenant-scoped
   execution state machine with bounded attempts, full-jitter exponential
   backoff, sanitized failure codes, retry timing, and dead-letter transition.
@@ -852,6 +851,9 @@ dates.
 - `terraform fmt -check -recursive terraform` — **PASS, 0.277s**.
 - The feature has not been pushed. The AWS Apply deployment `51170459935`
   remains waiting for manual approval; no app/runtime resources were applied.
+- GitHub CI for this branch was not run because the feature is local-only.
+- `git commit -m "feat: add transport-neutral workflow lifecycle core" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"`
+  — **COMMIT SUCCESSFUL, 26.578s total including the local pre-commit hook**.
 
 ## ADR 0022 — Vendor-Neutral Observability
 
