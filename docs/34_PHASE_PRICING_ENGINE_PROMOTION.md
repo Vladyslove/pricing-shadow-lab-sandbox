@@ -31,7 +31,8 @@ images in workflow run `51857310728`, which passed in 2m1s.
 
 ## Implementation Commit
 
-- Commit: this implementation commit, `chore: promote pricing engine to dev and stage`.
+- Commit `81bc8a84d02108629af6354025c7df386aeff570`:
+  `chore: promote pricing engine to dev and stage`.
 - Dev and stage overlays use the main commit's immutable root and engine tags
   and include the internal `pricing-engine` ClusterIP workload.
 - Focused GitOps test passed in 39.63 s:
@@ -49,10 +50,16 @@ images in workflow run `51857310728`, which passed in 2m1s.
   .\gradlew.bat --no-daemon spotlessCheck checkstyleMain checkstyleTest --console=plain
   ```
 
-- GitHub check and Argo rollout: pending.
+- PR #33 merged as `c63c470346c8f52d8ea8ebf2c5f5f2f53f101aff`; its
+  `submit-gradle` dependency-submission check passed in 53 s, but did not run
+  the Java test suite.
+- Dev synced the engine image successfully, but the updated persistence image
+  failed at startup because its RestClient builder bean was unavailable.
+- Stage remains manual-sync and is still on its prior image. Phase 35 records
+  the fix; phase 36 promotes the replacement image before stage sync.
 
 ## Rollout Plan
 
-Dev is configured for automatic Argo CD sync. Validate the persistence and
-engine pods, PostgreSQL PVC, and `/actuator/health/readiness` before manually
-syncing stage. No public load balancer or second worker node is planned.
+Dev auto-syncs. Wait for both services to be healthy after the RestClient
+hotfix image is promoted; then manually sync stage and verify both services
+there. No public load balancer or second worker node is planned.

@@ -47,7 +47,7 @@ is needed, budget roughly +$2.18/day (+$15.25/week).
 
 ## Implementation commit
 
-- Commit: this implementation commit,
+- Commit `4a51a3825db1f3f15a70caaa5eed6d7b320525cd`:
   `feat: split pricing engine into a stateless service`.
 - PR #32 merged as `1c7d79511318fbf3d29af22a59335ec90836c0e9`; its
   `submit-gradle` dependency-submission check passed in 1m17s, but did not run
@@ -57,8 +57,6 @@ is needed, budget roughly +$2.18/day (+$15.25/week).
   tests; the local Docker CLI is not installed.
 - Implementation pre-commit `.\gradlew.bat --no-daemon spotlessCheck
   checkstyleMain checkstyleTest --console=plain` passed in 49.92 s.
-- Implementation pre-commit `.\gradlew.bat --no-daemon spotlessCheck
-  checkstyleMain checkstyleTest --console=plain`: passed in 49.92 s.
   - The Gradle profile recorded root task durations: tests 1m9.30s; Checkstyle
     main/test 44.646/46.997s; SpotBugs main/test 35.929/40.931s; JaCoCo report
     6.529s; Spotless Java check 0.059s.
@@ -89,10 +87,16 @@ is needed, budget roughly +$2.18/day (+$15.25/week).
   135,873,337 bytes.
 - At $0.10/GB-month, one engine image of this size is roughly $0.014/month
   before shared-layer deduplication and lifecycle cleanup.
+- The first deployment revealed the RestClient startup issue tracked in
+  Phase 35. PR #34 merged the fix; replacement images were published from
+  `46ee58523e349420e0a523bff264340945440832`.
+- The first dev rollout of the API image exposed a missing `RestClient.Builder`
+  bean; the engine itself became Ready. See Phase 35 for the startup fix and
+  Phase 36 for the fixed-image re-promotion.
 
 ## Deployment status
 
-No AWS resources or worker nodes were added. Images are published in the
-existing immutable ECR repository with distinct service tag prefixes. Dev and
-stage still run the prior image until promotion PR #33 merges; stage remains
-manual-sync.
+No AWS resources or worker nodes were added. Promotion PR #33 introduced the
+engine workload in dev/stage; the initial persistence image crash-looped in
+dev. The RestClient startup fix is merged, but its replacement tags still need
+promotion before dev becomes Healthy and stage is manually synced.
