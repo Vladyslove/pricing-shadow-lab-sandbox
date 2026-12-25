@@ -120,7 +120,7 @@ variable "eks_admin_role_arn" {
 }
 
 variable "eks_version" {
-  description = "Kubernetes version for the optional EKS control plane."
+  description = "Standard-support Kubernetes version for the optional EKS control plane."
   type        = string
-  default     = "1.34"
+  default     = "1.37"
 }

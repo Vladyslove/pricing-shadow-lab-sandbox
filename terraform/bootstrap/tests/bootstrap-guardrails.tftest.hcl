@@ -261,10 +261,7 @@ run "subnets_and_route_tables_require_a_tagged_vpc" {
       statement.Sid == "CreateSubnetAndRouteTableInManagedVpc" &&
       contains(statement.Action, "ec2:CreateSubnet") &&
       contains(statement.Action, "ec2:CreateRouteTable") &&
-      contains(
-        statement.Resource,
-        "arn:aws:ec2:eu-north-1:123456789012:vpc/*"
-      ) &&
+      statement.Resource == "arn:aws:ec2:eu-north-1:123456789012:vpc/*" &&
       statement.Condition.StringEquals["aws:ResourceTag/ManagedBy"] == "Terraform" &&
       statement.Condition.StringEquals["aws:ResourceTag/Purpose"] ==
       "Short-lived EKS demo" &&
@@ -293,6 +290,17 @@ run "subnets_and_route_tables_require_a_tagged_vpc" {
       "Short-lived EKS demo"
     ])
     error_message = "New subnets and route tables must be created with lab tags."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      statement.Sid == "TagEKSNetworkResources" &&
+      statement.Condition.StringEquals["aws:RequestTag/ManagedBy"] == "Terraform" &&
+      statement.Condition.StringEquals["aws:RequestTag/Purpose"] ==
+      "Short-lived EKS demo"
+    ])
+    error_message = "New EKS network resources must include both ownership tags."
   }
 }
 

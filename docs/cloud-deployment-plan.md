@@ -295,10 +295,18 @@ Before each cloud deployment:
 
 - Produce a region-specific estimate for the complete architecture, not only
   the primary service.
-- Standard EKS control-plane pricing is $0.10 per cluster-hour under standard
-  support (about $73 over 730 hours); worker nodes, EBS, public IPv4, logs, and
-  data transfer are additional. Promotional credits apply only to eligible
-  charges and are not a per-resource budget or a spending cap.
+- EKS control-plane pricing is $0.10 per cluster-hour under standard support
+  and $0.60 under extended support. The default Kubernetes version is 1.37,
+  currently in standard support through 2027-12-01; verify its lifecycle before
+  provisioning. Worker nodes, EBS, public IPv4, logs, and data transfer are
+  additional.
+- The `eu-north-1` EKS foundation baseline for 168 hours is about $25.51:
+  $16.80 control plane, $7.26 for one `t3.medium`, $0.84 for one public IPv4,
+  $0.38 for a 20 GiB gp3 volume, and $0.23 for one KMS key. It excludes
+  cross-AZ traffic, internet transfer, future database volumes, and other
+  variable usage; it is an estimate, not a hard spending cap.
+- Promotional credits apply only to eligible charges and are not a per-resource
+  budget or a spending cap.
 - Verify the active account plan, credit balance, eligible services, and
   expiration date. Treat credits as temporary funding, not as a recurring
   budget or a spending cap.
@@ -340,8 +348,11 @@ and region-sensitive cost caveats, see
 
 - [AWS ECR pricing](https://aws.amazon.com/ecr/pricing/)
 - [AWS EKS pricing](https://aws.amazon.com/eks/pricing/)
+- [EKS Kubernetes version lifecycle][eks-lifecycle]
 - [AWS Aurora pricing](https://aws.amazon.com/rds/aurora/pricing/)
 - [AWS VPC pricing](https://aws.amazon.com/vpc/pricing/)
 - [AWS Pricing Calculator](https://calculator.aws/)
+
+[eks-lifecycle]: https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
 - [AWS Free Tier and credits](https://aws.amazon.com/free/)
 - [Datadog pricing](https://www.datadoghq.com/pricing/list/)
