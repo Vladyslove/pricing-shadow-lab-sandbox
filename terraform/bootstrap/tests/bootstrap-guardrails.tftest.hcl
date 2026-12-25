@@ -243,6 +243,59 @@ run "ec2_create_action_is_limited_to_create_tags" {
   }
 }
 
+run "subnets_and_route_tables_require_a_tagged_vpc" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "123456789012"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      statement.Sid == "CreateSubnetAndRouteTableInManagedVpc" &&
+      contains(statement.Action, "ec2:CreateSubnet") &&
+      contains(statement.Action, "ec2:CreateRouteTable") &&
+      contains(
+        statement.Resource,
+        "arn:aws:ec2:eu-north-1:123456789012:vpc/*"
+      ) &&
+      statement.Condition.StringEquals["aws:ResourceTag/ManagedBy"] == "Terraform" &&
+      statement.Condition.StringEquals["aws:ResourceTag/Purpose"] ==
+      "Short-lived EKS demo" &&
+      statement.Condition.StringEquals["aws:ResourceTag/Name"] ==
+      "pricing-lab-platform-vpc"
+    ])
+    error_message = "Subnet and route table creation must target the managed EKS VPC."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      statement.Sid == "CreateTaggedEKSNetworkChildren" &&
+      contains(statement.Action, "ec2:CreateSubnet") &&
+      contains(statement.Action, "ec2:CreateRouteTable") &&
+      contains(
+        statement.Resource,
+        "arn:aws:ec2:eu-north-1:123456789012:subnet/*"
+      ) &&
+      contains(
+        statement.Resource,
+        "arn:aws:ec2:eu-north-1:123456789012:route-table/*"
+      ) &&
+      statement.Condition.StringEquals["aws:RequestTag/ManagedBy"] == "Terraform" &&
+      statement.Condition.StringEquals["aws:RequestTag/Purpose"] ==
+      "Short-lived EKS demo"
+    ])
+    error_message = "New subnets and route tables must be created with lab tags."
+  }
+}
+
 run "bootstrap_rejects_an_unexpected_aws_account" {
   command = plan
 
