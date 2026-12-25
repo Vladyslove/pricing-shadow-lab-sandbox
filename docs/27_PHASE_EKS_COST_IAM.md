@@ -3,18 +3,18 @@
 ## One-week run estimate
 
 Checked on 2026-12-25 for `eu-north-1`, 168 hours, one cluster, one
-`t3.medium`, 20 GiB gp3, one public IPv4 address, and one KMS key.
+`c7i-flex.large`, 20 GiB gp3, one public IPv4 address, and one KMS key.
 
 | Component | 168-hour calculation | Estimate |
 | --- | --- | ---: |
 | EKS 1.37, Standard Support | 168 × $0.10 | $16.80 |
-| EC2 `t3.medium` Linux | 168 × $0.0432 | $7.26 |
+| EC2 `c7i-flex.large` Linux | 168 × $0.09077 | $15.25 |
 | Node public IPv4 | 168 × $0.005 | $0.84 |
 | gp3 root volume, 20 GiB | 20 × $0.0836 × 168/730 | $0.38 |
 | Customer-managed KMS key | $1/month × 168/730 | $0.23 |
-| **Baseline estimate** |  | **$25.51** |
+| **Baseline estimate** |  | **$33.50** |
 
-That is about $3.64 per 24-hour day or $110.86 for 730 hours. The weekly
+That is about $4.79 per 24-hour day or $145.58 for 730 hours. The weekly
 estimate assumes the cluster and node remain provisioned continuously.
 
 This estimate covers fixed components; it is not a hard spending cap. It
@@ -25,9 +25,15 @@ not automatically stop charges.
 
 The previous Terraform default, `1.34`, entered Extended Support on
 2026-12-02. At that version, the EKS control plane alone costs $0.60/hour, or
-$100.80/week; the baseline including other components would be about $109.51.
-The default is now `1.37`, which was in Standard Support through 2027-12-01 at
-the time of this estimate.
+$100.80/week; the baseline with `c7i-flex.large` would be about $117.50. The
+default is now `1.37`, which was in Standard Support through 2027-12-01 at the
+time of this estimate.
+
+AWS Free Plan rejected the original `t3.medium` because it is not Free Tier
+eligible. The node type is now `c7i-flex.large`, which the account's
+`free-tier-eligible=true` instance-type query lists as eligible. It has the
+same 2 vCPUs and 4 GiB memory, but costs $0.09077/hour in Stockholm. Eligibility
+does not mean zero cost; credits and account-plan terms still apply.
 
 ## Incident and fix
 
@@ -92,6 +98,11 @@ allowlist.
   for `AWSServiceRoleForAmazonEKSNodegroup`. No node group exists yet. The
   partial resources are present in remote Terraform state. Until the node
   group is created, the EKS control plane alone costs $0.10/hour.
+- Run `51820278560` approved the node-group-only plan, but the `t3.medium`
+  launch was rejected because it is not Free Tier eligible.
+- Run `51821169313` is retrying the failed node group; its Auto Scaling group
+  exists but has no instances. The replacement node type is addressed in
+  Phase 28.
 
 ## Nodegroup service-linked-role permission fix
 
@@ -136,6 +147,7 @@ role inspection or role creation permissions.
 - [Amazon EKS pricing](https://aws.amazon.com/eks/pricing/)
 - [EKS Kubernetes version lifecycle][eks-lifecycle]
 - [Amazon VPC public IPv4 pricing](https://aws.amazon.com/vpc/pricing/)
+- [Amazon EC2 pricing](https://aws.amazon.com/ec2/pricing/on-demand/)
 - [AWS KMS pricing](https://aws.amazon.com/kms/pricing/)
 
 [eks-lifecycle]: https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
