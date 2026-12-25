@@ -23,9 +23,9 @@ class GitOpsPromotionManifestTest {
     private static final String ECR_REPOSITORY =
             "780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab";
     private static final String PUBLISHED_IMAGE_TAG =
-            "sha-1c7d79511318fbf3d29af22a59335ec90836c0e9";
+            "sha-46ee58523e349420e0a523bff264340945440832";
     private static final String PUBLISHED_ENGINE_IMAGE_TAG =
-            "engine-sha-1c7d79511318fbf3d29af22a59335ec90836c0e9";
+            "engine-sha-46ee58523e349420e0a523bff264340945440832";
 
     @Test
     void devAndStageUseSeparateProfilesAndImmutableImages() throws IOException {
