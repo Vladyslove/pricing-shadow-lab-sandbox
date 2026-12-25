@@ -224,7 +224,7 @@ run "ec2_create_action_is_limited_to_create_tags" {
   assert {
     condition = alltrue([
       for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
-      !contains(statement.Action, "ec2:CreateSubnet") ||
+      !contains(statement.Action, "ec2:CreateTags") ||
       alltrue([
         for tag_key in [
           "Name",
