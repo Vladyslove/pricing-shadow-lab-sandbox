@@ -365,16 +365,56 @@ locals {
         Effect = "Allow"
         Action = [
           "ec2:CreateInternetGateway",
-          "ec2:CreateRouteTable",
-          "ec2:CreateSubnet",
           "ec2:CreateVpc"
         ]
-        Resource = local.eks_network_resource_arns
+        Resource = [
+          "arn:aws:ec2:${var.aws_region}:${local.account_id}:vpc/*",
+          "arn:aws:ec2:${var.aws_region}:${local.account_id}:internet-gateway/*"
+        ]
         Condition = {
           StringEquals = {
             "aws:RequestedRegion"      = var.aws_region
             "aws:RequestTag/ManagedBy" = "Terraform"
             "aws:RequestTag/Purpose"   = "Short-lived EKS demo"
+          }
+        }
+      },
+      {
+        Sid    = "CreateSubnetAndRouteTableInManagedVpc"
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateRouteTable",
+          "ec2:CreateSubnet"
+        ]
+        Resource = "arn:aws:ec2:${var.aws_region}:${local.account_id}:vpc/*"
+        Condition = {
+          StringEquals = {
+            "aws:RequestedRegion"       = var.aws_region
+            "aws:ResourceTag/ManagedBy" = "Terraform"
+            "aws:ResourceTag/Name"      = "${local.eks_cluster_name}-vpc"
+            "aws:ResourceTag/Purpose"   = "Short-lived EKS demo"
+          }
+        }
+      },
+      {
+        Sid    = "CreateTaggedEKSNetworkChildren"
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateRouteTable",
+          "ec2:CreateSubnet"
+        ]
+        Resource = [
+          "arn:aws:ec2:${var.aws_region}:${local.account_id}:route-table/*",
+          "arn:aws:ec2:${var.aws_region}:${local.account_id}:subnet/*"
+        ]
+        Condition = {
+          StringEquals = {
+            "aws:RequestedRegion"      = var.aws_region
+            "aws:RequestTag/ManagedBy" = "Terraform"
+            "aws:RequestTag/Purpose"   = "Short-lived EKS demo"
+          }
+          StringLike = {
+            "aws:RequestTag/Name" = "${local.eks_cluster_name}-public*"
           }
         }
       },
@@ -412,6 +452,7 @@ locals {
           StringEquals = {
             "aws:RequestedRegion"      = var.aws_region
             "aws:RequestTag/ManagedBy" = "Terraform"
+            "aws:RequestTag/Purpose"   = "Short-lived EKS demo"
             "ec2:CreateAction" = [
               "CreateVpc",
               "CreateSubnet",
