@@ -304,6 +304,32 @@ run "subnets_and_route_tables_require_a_tagged_vpc" {
   }
 }
 
+run "apply_role_can_read_eks_nodegroup_service_linked_role" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "123456789012"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      statement.Sid == "ReadEKSNodegroupServiceLinkedRole" &&
+      contains(statement.Action, "iam:GetRole") &&
+      statement.Resource == join("", [
+        "arn:aws:iam::123456789012:role/aws-service-role/",
+        "eks-nodegroup.amazonaws.com/AWSServiceRoleForAmazonEKSNodegroup"
+      ])
+    ])
+    error_message = "The apply role must read only the EKS nodegroup service-linked role."
+  }
+}
+
 run "bootstrap_rejects_an_unexpected_aws_account" {
   command = plan
 
