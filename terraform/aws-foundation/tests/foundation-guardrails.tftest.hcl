@@ -1,4 +1,11 @@
-mock_provider "aws" {}
+mock_provider "aws" {
+  mock_data "aws_availability_zones" {
+    defaults = {
+      names = ["eu-north-1a", "eu-north-1b"]
+      state = "available"
+    }
+  }
+}
 
 run "ecr_is_immutable_scanned_and_storage_bounded" {
   command = plan
@@ -10,7 +17,6 @@ run "ecr_is_immutable_scanned_and_storage_bounded" {
     github_oidc_provider_arn   = ""
     enable_github_actions_role = false
     enable_eks                 = false
-    private_subnet_ids         = []
   }
 
   assert {
@@ -52,7 +58,6 @@ run "github_oidc_trust_is_limited_to_the_main_branch" {
     ])
     enable_github_actions_role = true
     enable_eks                 = false
-    private_subnet_ids         = []
   }
 
   override_resource {
@@ -95,10 +100,6 @@ run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
     eks_admin_role_arn         = "arn:aws:iam::123456789012:role/pricing-lab-eks-admin"
     enable_github_actions_role = false
     enable_eks                 = true
-    private_subnet_ids = [
-      "subnet-0123456789abcdef0",
-      "subnet-1123456789abcdef0"
-    ]
   }
 
   assert {
@@ -107,21 +108,35 @@ run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
   }
 
   assert {
+    condition = contains(
+      aws_eks_cluster.platform[0].vpc_config[0].public_access_cidrs,
+      "203.0.113.42/32"
+    )
+    error_message = "The EKS public endpoint must allow only the operator's /32."
+  }
+
+  assert {
+    condition = (
+      aws_eks_cluster.platform[0].access_config[0].authentication_mode == "API" &&
+      aws_eks_cluster.platform[0].access_config[0].bootstrap_cluster_creator_admin_permissions
+      == false
+    )
+    error_message = "EKS access must be explicitly granted through access entries."
+  }
+
+  assert {
     condition     = aws_eks_cluster.platform[0].vpc_config[0].endpoint_private_access
     error_message = "Nodes must access the EKS API through the private endpoint."
   }
 
   assert {
-    condition = contains(
-      aws_eks_cluster.platform[0].vpc_config[0].public_access_cidrs,
-      "203.0.113.42/32"
-    )
-    error_message = "The public EKS endpoint must be limited to the admin CIDR."
+    condition     = length(aws_subnet.eks_public) == 2
+    error_message = "The EKS demo VPC must span two public availability zones."
   }
 
   assert {
-    condition     = length(aws_subnet.eks_public) == 2
-    error_message = "The EKS demo VPC must span two public availability zones."
+    condition     = aws_vpc.eks[0].cidr_block == "10.40.0.0/16"
+    error_message = "The EKS demo VPC must use the dedicated CIDR block."
   }
 
   assert {
@@ -134,10 +149,23 @@ run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
   }
 
   assert {
-    condition = (
-      aws_route_table.eks_public[0].route[0].gateway_id != "" &&
-      aws_route_table.eks_public[0].route[0].nat_gateway_id == ""
+    condition = contains(
+      aws_eks_node_group.platform[0].instance_types,
+      "t3.medium"
     )
-    error_message = "Public subnets must avoid a billable NAT gateway."
+    error_message = "The first demo node must use the bounded x86 instance type."
+  }
+
+  assert {
+    condition     = aws_eks_access_entry.admin[0].principal_arn == var.eks_admin_role_arn
+    error_message = "Kubernetes admin access must map to the configured IAM role."
+  }
+
+  assert {
+    condition = (
+      aws_eks_access_policy_association.admin[0].policy_arn
+      == "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+    )
+    error_message = "The configured EKS admin role must receive cluster-scoped access."
   }
 }

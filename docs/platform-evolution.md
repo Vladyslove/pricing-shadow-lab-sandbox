@@ -143,15 +143,22 @@ different hosted products with separate pricing.
 
 ## Current safe next steps
 
-1. Keep the pending GitHub Apply deployment unapproved while the platform
-   direction and resource scope are being reconsidered.
-2. Inspect the successful plan for ECR publisher IAM resources; it is separate
-   from the running EKS/Aurora deployment.
-3. Decide whether to retain those small ECR permissions and whether to publish a
-   first immutable image. Do not start EKS, Aurora, or NAT Gateway as part of
-   the code-only platform pivot.
-4. Continue from `workflow-core` with persistence tests, then implement the
-   tenant/idempotency unique constraint and outbox transaction.
+1. ECR, the GitHub OIDC publisher role, and one immutable application image are
+   in place. EKS, its VPC/node group, Argo CD, and PostgreSQL are not deployed.
+2. Review the short-lived EKS foundation change. Its one-time IAM permission
+   expansion is applied from the local bootstrap state after re-authenticating
+   the operator profile; do not broaden the GitHub Apply role beyond the
+   reviewed EKS/VPC resources.
+3. Configure the EKS admin role and public `/32` repository variables. Use the
+   manual Terraform workflow with `enable_eks=true`; review the VPC, cluster,
+   KMS key, and single-node plan before approving Apply.
+4. In the next phase, install self-managed Argo CD and deploy the current app
+   plus a PostgreSQL StatefulSet/PVC into `dev` and `stage` namespaces in the
+   same cluster. Keep the app private and use `kubectl port-forward`.
+5. After verifying both environments, destroy the short-lived EKS resources
+   with an explicit destroy confirmation. Keep ECR and Terraform state intact.
+6. Only after the first deployment works, extract the workflow worker as a
+   second independently deployable service.
 
 ## Official references
 

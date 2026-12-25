@@ -9,6 +9,26 @@ output "github_actions_role_arn" {
 }
 
 output "eks_cluster_arn" {
-  description = "Private EKS control-plane ARN; null unless explicitly enabled."
+  description = "Short-lived EKS cluster ARN; null unless explicitly enabled."
   value       = try(aws_eks_cluster.platform[0].arn, null)
+}
+
+output "eks_cluster_name" {
+  description = "EKS cluster name; null unless explicitly enabled."
+  value       = try(aws_eks_cluster.platform[0].name, null)
+}
+
+output "eks_cluster_endpoint" {
+  description = "IP-allowlisted EKS API endpoint; null unless explicitly enabled."
+  value       = try(aws_eks_cluster.platform[0].endpoint, null)
+}
+
+output "eks_vpc_id" {
+  description = "Short-lived EKS demo VPC ID; null unless explicitly enabled."
+  value       = try(aws_vpc.eks[0].id, null)
+}
+
+output "eks_node_group_arn" {
+  description = "Single-node managed node group ARN; null unless explicitly enabled."
+  value       = try(aws_eks_node_group.platform[0].arn, null)
 }

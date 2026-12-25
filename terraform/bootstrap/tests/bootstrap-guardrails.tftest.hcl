@@ -134,13 +134,27 @@ run "plan_role_cannot_mutate_ecr" {
       strcontains(aws_iam_role_policy.terraform_plan.policy, "eks:DescribeCluster") &&
       strcontains(aws_iam_role_policy.terraform_plan.policy, "ec2:DescribeVpcs") &&
       !strcontains(aws_iam_role_policy.terraform_plan.policy, "eks:CreateCluster") &&
+      !strcontains(aws_iam_role_policy.terraform_plan.policy, "ec2:CreateVpc") &&
       strcontains(aws_iam_role_policy.terraform_apply.policy, "eks:CreateCluster") &&
       strcontains(aws_iam_role_policy.terraform_apply.policy, "eks:CreateNodegroup") &&
+      strcontains(
+        aws_iam_role_policy.terraform_apply.policy,
+        "eks-nodegroup.amazonaws.com"
+      ) &&
       strcontains(aws_iam_role_policy.terraform_apply.policy, "ec2:CreateVpc") &&
+      strcontains(aws_iam_role_policy.terraform_apply.policy, "iam:PassRole") &&
       !strcontains(aws_iam_role_policy.terraform_apply.policy, "ec2:*") &&
       !strcontains(aws_iam_role_policy.terraform_apply.policy, "eks:*")
     )
     error_message = "Only the apply role may create the EKS platform foundation."
+  }
+
+  assert {
+    condition = (
+      length(aws_iam_role_policy.terraform_plan.policy) < 10000 &&
+      length(aws_iam_role_policy.terraform_apply.policy) < 10000
+    )
+    error_message = "Terraform role inline policies must stay below the IAM size limit."
   }
 }
 

@@ -8,6 +8,17 @@ on:
       - terraform/**
       - src/test/java/com/lab/pricing/architecture/TerraformGithubActionsWorkflowTest.java
   workflow_dispatch:
+    inputs:
+      enable_eks:
+        description: Create or retain the short-lived EKS demo cluster
+        type: boolean
+        required: true
+        default: false
+      allow_eks_destroy:
+        description: Explicitly allow a plan that destroys EKS demo resources
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -61,6 +72,10 @@ jobs:
       TF_VAR_github_repository_owner_id: ${{ vars.AWS_GITHUB_REPOSITORY_OWNER_ID }}
       TF_VAR_github_repository_id: ${{ vars.AWS_GITHUB_REPOSITORY_ID }}
       TF_VAR_enable_github_actions_role: "true"
+      TF_VAR_enable_eks: "${{ inputs.enable_eks }}"
+      TF_VAR_eks_admin_cidr: ${{ vars.AWS_EKS_ADMIN_CIDR }}
+      TF_VAR_eks_admin_role_arn: ${{ vars.AWS_EKS_ADMIN_ROLE_ARN }}
+      ALLOW_EKS_DESTROY: "${{ inputs.allow_eks_destroy }}"
     steps:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -83,6 +98,14 @@ jobs:
               exit 1
             fi
           done
+          if [[ "$TF_VAR_enable_eks" == "true" ]]; then
+            for name in TF_VAR_eks_admin_cidr TF_VAR_eks_admin_role_arn; do
+              if [[ -z "${!name}" ]]; then
+                echo "Missing required GitHub Actions variable: $name" >&2
+                exit 1
+              fi
+            done
+          fi
 
       - name: Assume the read-only Terraform plan role
         # v4.2.1
@@ -128,6 +151,19 @@ jobs:
 
           terraform show -no-color tfplan | tee tfplan.txt
           terraform show -json tfplan > plan.json
+          if [[ "$TF_VAR_enable_eks" != "true" && "$ALLOW_EKS_DESTROY" != "true" ]]; then
+            eks_destroy_count=$(jq '
+              [.resource_changes[]?
+              | select(.mode == "managed")
+              | select(.address | test("(_eks|\\.eks)"))
+              | select(.change.actions | index("delete") != null)]
+              | length
+            ' plan.json)
+            if [[ "$eks_destroy_count" -gt 0 ]]; then
+              echo "The plan deletes EKS resources. Set allow_eks_destroy=true to confirm." >&2
+              exit 1
+            fi
+          fi
           {
             echo "## Terraform resource changes"
             echo
@@ -166,6 +202,10 @@ jobs:
       TF_VAR_github_repository_owner_id: ${{ vars.AWS_GITHUB_REPOSITORY_OWNER_ID }}
       TF_VAR_github_repository_id: ${{ vars.AWS_GITHUB_REPOSITORY_ID }}
       TF_VAR_enable_github_actions_role: "true"
+      TF_VAR_enable_eks: "${{ inputs.enable_eks }}"
+      TF_VAR_eks_admin_cidr: ${{ vars.AWS_EKS_ADMIN_CIDR }}
+      TF_VAR_eks_admin_role_arn: ${{ vars.AWS_EKS_ADMIN_ROLE_ARN }}
+      ALLOW_EKS_DESTROY: "${{ inputs.allow_eks_destroy }}"
     steps:
       - name: Check out the planned commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -190,6 +230,14 @@ jobs:
               exit 1
             fi
           done
+          if [[ "$TF_VAR_enable_eks" == "true" ]]; then
+            for name in TF_VAR_eks_admin_cidr TF_VAR_eks_admin_role_arn; do
+              if [[ -z "${!name}" ]]; then
+                echo "Missing required GitHub Actions variable: $name" >&2
+                exit 1
+              fi
+            done
+          fi
 
       - name: Download the reviewed plan
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
