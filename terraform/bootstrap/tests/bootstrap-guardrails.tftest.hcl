@@ -128,6 +128,20 @@ run "plan_role_cannot_mutate_ecr" {
     )
     error_message = "The apply role must create only explicitly authorized changes."
   }
+
+  assert {
+    condition = (
+      strcontains(aws_iam_role_policy.terraform_plan.policy, "eks:DescribeCluster") &&
+      strcontains(aws_iam_role_policy.terraform_plan.policy, "ec2:DescribeVpcs") &&
+      !strcontains(aws_iam_role_policy.terraform_plan.policy, "eks:CreateCluster") &&
+      strcontains(aws_iam_role_policy.terraform_apply.policy, "eks:CreateCluster") &&
+      strcontains(aws_iam_role_policy.terraform_apply.policy, "eks:CreateNodegroup") &&
+      strcontains(aws_iam_role_policy.terraform_apply.policy, "ec2:CreateVpc") &&
+      !strcontains(aws_iam_role_policy.terraform_apply.policy, "ec2:*") &&
+      !strcontains(aws_iam_role_policy.terraform_apply.policy, "eks:*")
+    )
+    error_message = "Only the apply role may create the EKS platform foundation."
+  }
 }
 
 run "plan_role_cannot_write_terraform_state" {

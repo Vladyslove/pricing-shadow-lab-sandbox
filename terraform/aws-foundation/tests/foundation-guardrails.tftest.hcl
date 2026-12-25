@@ -83,14 +83,16 @@ run "github_oidc_trust_is_limited_to_the_main_branch" {
   }
 }
 
-run "enabled_eks_uses_only_private_subnets_and_endpoints" {
+run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
   command = plan
 
   variables {
-    aws_region                 = "eu-central-1"
+    aws_region                 = "eu-north-1"
     name_prefix                = "pricing-lab"
     github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
     github_oidc_provider_arn   = ""
+    eks_admin_cidr             = "203.0.113.42/32"
+    eks_admin_role_arn         = "arn:aws:iam::123456789012:role/pricing-lab-eks-admin"
     enable_github_actions_role = false
     enable_eks                 = true
     private_subnet_ids = [
@@ -100,23 +102,42 @@ run "enabled_eks_uses_only_private_subnets_and_endpoints" {
   }
 
   assert {
-    condition     = aws_eks_cluster.platform[0].vpc_config[0].endpoint_public_access == false
-    error_message = "The EKS API must not be public."
+    condition     = aws_eks_cluster.platform[0].vpc_config[0].endpoint_public_access
+    error_message = "The EKS API must be reachable to the allowlisted operator."
+  }
+
+  assert {
+    condition     = aws_eks_cluster.platform[0].vpc_config[0].endpoint_private_access
+    error_message = "Nodes must access the EKS API through the private endpoint."
   }
 
   assert {
     condition = contains(
-      aws_eks_cluster.platform[0].vpc_config[0].subnet_ids,
-      "subnet-0123456789abcdef0"
+      aws_eks_cluster.platform[0].vpc_config[0].public_access_cidrs,
+      "203.0.113.42/32"
     )
-    error_message = "EKS must use the first caller-provided private subnet."
+    error_message = "The public EKS endpoint must be limited to the admin CIDR."
   }
 
   assert {
-    condition = contains(
-      aws_eks_cluster.platform[0].vpc_config[0].subnet_ids,
-      "subnet-1123456789abcdef0"
+    condition     = length(aws_subnet.eks_public) == 2
+    error_message = "The EKS demo VPC must span two public availability zones."
+  }
+
+  assert {
+    condition = (
+      aws_eks_node_group.platform[0].scaling_config[0].min_size == 1 &&
+      aws_eks_node_group.platform[0].scaling_config[0].desired_size == 1 &&
+      aws_eks_node_group.platform[0].scaling_config[0].max_size == 1
     )
-    error_message = "EKS must use the second caller-provided private subnet."
+    error_message = "The short-lived demo must use a single bounded worker node."
+  }
+
+  assert {
+    condition = (
+      aws_route_table.eks_public[0].route[0].gateway_id != "" &&
+      aws_route_table.eks_public[0].route[0].nat_gateway_id == ""
+    )
+    error_message = "Public subnets must avoid a billable NAT gateway."
   }
 }

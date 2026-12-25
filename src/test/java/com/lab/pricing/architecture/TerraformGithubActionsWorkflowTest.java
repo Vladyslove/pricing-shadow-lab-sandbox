@@ -33,6 +33,10 @@ class TerraformGithubActionsWorkflowTest {
         String workflow = readWorkflow();
 
         assertTrue(workflow.contains("workflow_dispatch:"));
+        assertTrue(workflow.contains("inputs.enable_eks"));
+        assertTrue(workflow.contains("vars.AWS_EKS_ADMIN_CIDR"));
+        assertTrue(workflow.contains("vars.AWS_EKS_ADMIN_ROLE_ARN"));
+        assertTrue(workflow.contains("TF_VAR_enable_eks"));
         assertTrue(workflow.contains("terraform plan"));
         assertTrue(workflow.contains("terraform show -no-color"));
         assertTrue(workflow.contains("GITHUB_STEP_SUMMARY"));
