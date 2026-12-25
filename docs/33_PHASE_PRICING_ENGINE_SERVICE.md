@@ -49,6 +49,9 @@ is needed, budget roughly +$2.18/day (+$15.25/week).
 
 - Commit: this implementation commit,
   `feat: split pricing engine into a stateless service`.
+- PR #32 merged as `1c7d79511318fbf3d29af22a59335ec90836c0e9`; its
+  `submit-gradle` dependency-submission check passed in 1m17s, but did not run
+  the Java test suite.
 - `.\gradlew.bat clean check --console=plain --profile`: **passed**, 305.64 s.
   The JUnit reports contain 54 tests, 0 failures, and 11 skipped Testcontainers
   tests; the local Docker CLI is not installed.
@@ -76,12 +79,20 @@ is needed, budget roughly +$2.18/day (+$15.25/week).
 - `kubectl kustomize k8s/overlays/local`: passed in 0.44 s and rendered the
   persistence service, pricing engine, and PostgreSQL. Dev and stage overlays
   also rendered successfully; they remain unchanged pending image promotion.
-- No local Docker image build was run. GitHub image publication and Argo
-  promotion are pending merge.
+- No local Docker image build was run. Main image publication workflow
+  `51857310728` succeeded in 2m1s.
+- Persistence image `sha-1c7d79511318fbf3d29af22a59335ec90836c0e9`:
+  digest `sha256:aca7d4d7f4f92b516441d5ab25b6bdf1838f22e951f47558fcb76e8bb1d6fcac`,
+  219,666,666 bytes.
+- Engine image `engine-sha-1c7d79511318fbf3d29af22a59335ec90836c0e9`:
+  digest `sha256:5a589320726315fae426d9ffcadf44bc3b53ddc2fd7a2a32c03047e389555ce3`,
+  135,873,337 bytes.
+- At $0.10/GB-month, one engine image of this size is roughly $0.014/month
+  before shared-layer deduplication and lifecycle cleanup.
 
 ## Deployment status
 
-No AWS resources or worker nodes were added. The pricing engine uses the
-existing immutable ECR repository with an `engine-sha-` tag and remains
-`ClusterIP`-only. Promote the published engine image to dev/stage after the
-main-branch image workflow succeeds; keep stage on explicit manual sync.
+No AWS resources or worker nodes were added. Images are published in the
+existing immutable ECR repository with distinct service tag prefixes. Dev and
+stage still run the prior image until promotion PR #33 merges; stage remains
+manual-sync.
