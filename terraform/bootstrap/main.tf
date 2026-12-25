@@ -51,6 +51,11 @@ locals {
     "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-cluster",
     "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-nodes"
   ]
+  eks_nodegroup_service_linked_role_arn = format(
+    "arn:aws:iam::%s:role/aws-service-role/eks-nodegroup.amazonaws.com/%s",
+    local.account_id,
+    "AWSServiceRoleForAmazonEKSNodegroup"
+  )
   eks_managed_policy_arns = [
     "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
     "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
@@ -359,6 +364,12 @@ locals {
           "eks:ListTagsForResource"
         ]
         Resource = "*"
+      },
+      {
+        Sid      = "ReadEKSNodegroupServiceLinkedRole"
+        Effect   = "Allow"
+        Action   = ["iam:GetRole"]
+        Resource = local.eks_nodegroup_service_linked_role_arn
       },
       {
         Sid    = "CreateTaggedEKSNetwork"

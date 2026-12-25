@@ -87,8 +87,49 @@ allowlist.
 - Readback of the live Apply policy confirmed the parent-VPC resource-tag
   conditions and child-resource request-tag conditions.
 - Terraform workflow run `51794603561`: validation and Plan passed. Apply is
-  waiting for manual approval. No EKS cluster, subnets, or node group have been
-  created by this run; review its full plan before approving any resources.
+  partially applied. The EKS 1.37 control plane and network are active, but
+  `CreateNodegroup` failed because the Apply role could not call `iam:GetRole`
+  for `AWSServiceRoleForAmazonEKSNodegroup`. No node group exists yet. The
+  partial resources are present in remote Terraform state. Until the node
+  group is created, the EKS control plane alone costs $0.10/hour.
+
+## Nodegroup service-linked-role permission fix
+
+The Apply role already has `iam:CreateServiceLinkedRole` restricted to the EKS
+cluster and node-group service names. The retry adds `iam:GetRole` only for the
+exact `AWSServiceRoleForAmazonEKSNodegroup` role ARN; it does not grant general
+role inspection or role creation permissions.
+
+### Tests-only commit
+
+- Commit `d9fad12bf46e030d23ad7b7418fd6e866377e9f9`:
+  `test: require scoped GetRole for EKS nodegroup SLR`.
+- `terraform -chdir=terraform/bootstrap test -no-color`:
+  **expected red**, exit 1; 7 passed, 1 failed, 9.71 s. The regression test
+  failed because the Apply policy had no exact-resource `iam:GetRole` statement.
+- `terraform fmt -check -recursive`: passed, 0.33 s.
+- Pre-commit `sh ./gradlew --no-daemon spotlessCheck checkstyleMain checkstyleTest`:
+  passed, 29 s.
+
+### Implementation commit
+
+- Commit: this implementation commit;
+  `fix: allow GetRole on the EKS nodegroup service-linked role`.
+- Adds a single-resource `iam:GetRole` permission to the Bootstrap Apply policy.
+- `terraform fmt -check -recursive`: passed, 0.29 s.
+- `terraform -chdir=terraform/bootstrap validate -no-color`: passed, 9.95 s.
+- `terraform -chdir=terraform/bootstrap test -no-color`: passed, 8/8, 10.28 s.
+- `terraform -chdir=terraform/aws-foundation validate -no-color`:
+  passed, 11.32 s.
+- `terraform -chdir=terraform/aws-foundation test -no-color`:
+  passed, 3/3, 9.66 s.
+- `git diff --check`: passed, 0.35 s; all added lines were at most 100
+  characters.
+- `sh ./gradlew --no-daemon spotlessCheck checkstyleMain checkstyleTest`:
+  passed, 30.60 s.
+- Bootstrap plan/apply and GitHub CI: pending.
+- SpotBugs, JaCoCo report, and coverage verification were not run because
+  this change only modifies Terraform and documentation.
 
 ## Pricing sources
 
