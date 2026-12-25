@@ -272,6 +272,12 @@ provider and cluster identity before applying the overlays. Confirm that
 health probes, resource requests, and readiness behavior match the runtime
 configuration.
 
+For the current one-off EKS exercise, PostgreSQL credentials are provisioned
+manually as namespace Secrets and are not committed to Git. This is a bootstrap
+step, not automated secret rotation. The ExternalSecret templates remain
+inactive until External Secrets Operator and its scoped AWS identity are
+installed.
+
 ### 5. Vendor-neutral observability
 
 Keep application instrumentation on Micrometer and OpenTelemetry. Select the

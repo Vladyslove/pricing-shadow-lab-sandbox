@@ -160,7 +160,7 @@ Definitions describe this lab; they do not imply production experience.
 | Kustomize base and overlay | `k8s/base` holds shared resources; overlays exist for `local`, `dev`, and `stage`. |
 | ConfigMap restart behavior | A ConfigMap carries non-secret settings; environment-variable changes need a pod rollout. |
 | Kubernetes Secret reference | Manifests name secret keys without embedding passwords. |
-| ExternalSecret and ClusterSecretStore | Dev/stage manifests reference AWS Secrets Manager. ESO, the store, scoped IAM access, and remote secrets are prerequisites to sync. |
+| ExternalSecret / ClusterSecretStore | Requires ESO, Pod Identity, and remote secrets. |
 | Terraform provider lock | `.terraform.lock.hcl` pins provider versions and checksums across local and CI runs. |
 | Terraform state | Maps configuration to real resources and may contain sensitive values; keep it in the protected backend. |
 | Aurora ACU and cost | The optional Aurora Serverless v2 module has a bounded capacity setting, but provisioned database resources can still incur charges. |
