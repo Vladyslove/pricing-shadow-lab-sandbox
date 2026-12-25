@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: pricing-stage
 resources:
   - ../../base/application
+  - ../../base/pricing-engine
   - ../../base/postgres
   - namespace.yaml
 patches:
@@ -13,4 +14,7 @@ replicas:
 images:
   - name: pricing-shadow-lab
     newName: 780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab
-    newTag: sha-7883a02a387e7663a9429e75fb04b60729184e5b
+    newTag: sha-1c7d79511318fbf3d29af22a59335ec90836c0e9
+  - name: pricing-engine
+    newName: 780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab
+    newTag: engine-sha-1c7d79511318fbf3d29af22a59335ec90836c0e9
