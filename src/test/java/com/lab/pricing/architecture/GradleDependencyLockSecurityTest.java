@@ -17,6 +17,7 @@ class GradleDependencyLockSecurityTest {
                     "com.google.guava:guava:33.4.0-jre=",
                     "commons-beanutils:commons-beanutils:1.10.1=",
                     "org.apache.commons:commons-lang3:3.8.1=",
+                    "org.apache.commons:commons-lang3:3.16.0=",
                     "org.apache.httpcomponents.client5:httpclient5:5.1.3=",
                     "org.apache.httpcomponents.core5:httpcore5-h2:5.1.3=",
                     "org.apache.httpcomponents.core5:httpcore5:5.1.3=",
