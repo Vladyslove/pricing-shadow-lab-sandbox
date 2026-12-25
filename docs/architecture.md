@@ -54,9 +54,9 @@ kill switch from PostgreSQL for each routing decision in a repeatable-read
 transaction. Routing stays in the orchestration service; the pricing engine
 does not own feature flags or database state.
 
-The local Kustomize overlay contains both services. Dev/stage engine image
-promotion follows the immutable-image workflow after the engine image is
-published from main.
+The local Kustomize overlay contains both services. Dev and stage now deploy
+both images through immutable GitOps promotion. Dev auto-syncs; stage remains
+manual-sync after dev health is verified.
 
 ## Observability and Delivery
 

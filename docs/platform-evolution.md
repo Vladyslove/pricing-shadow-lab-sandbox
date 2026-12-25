@@ -147,11 +147,13 @@ different hosted products with separate pricing.
 
 - One EKS cluster, one `c7i-flex.large` node, EBS CSI, and self-managed Argo CD
   are running in `eu-north-1`.
-- Dev and stage run the persistence service and PostgreSQL with healthy probes
-  and bound 5 GiB gp3 volumes. Stage is manually synced after dev.
-- The pricing-engine source now has an independent Spring Boot module and an
-  immutable image workflow. Promote its published image to dev/stage only
-  after the main-branch build completes.
+- Dev and stage run the persistence service, pricing engine, and PostgreSQL
+  with healthy probes and bound 5 GiB gp3 volumes. Stage was manually synced
+  after dev.
+- Both images use immutable ECR tags. The RestClient startup fix has been
+  re-promoted to both environments.
+- Current resource requests are about 1500m CPU and 2244 MiB memory on the
+  single node; actual memory metrics are unavailable.
 - Services remain internal `ClusterIP` resources; use local port-forwarding.
   Do not add a public load balancer for this exercise.
 - The node group is fixed at one instance. Measure actual memory before adding
