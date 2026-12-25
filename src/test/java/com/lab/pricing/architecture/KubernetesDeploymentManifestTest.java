@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.jar.JarFile;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -93,6 +94,17 @@ class KubernetesDeploymentManifestTest {
         assertTrue(dockerfile.contains("ENTRYPOINT [\"java\""));
         assertFalse(dockerfile.contains("DD_API_KEY"));
         assertFalse(dockerfile.contains("PRICING_DB_PASSWORD"));
+    }
+
+    @Test
+    void bootJarStartsTheSpringPersistenceApplication() throws IOException {
+        Path bootJar = Path.of("build/libs/pricing-shadow-lab-0.1.0.jar");
+
+        try (JarFile jarFile = new JarFile(bootJar.toFile())) {
+            String startClass = jarFile.getManifest().getMainAttributes().getValue("Start-Class");
+
+            assertEquals("com.lab.pricing.persistence.PricingPersistenceApplication", startClass);
+        }
     }
 
     @Test

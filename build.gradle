@@ -157,6 +157,7 @@ dependencies {
 }
 
 tasks.named('test') {
+    dependsOn(tasks.named('bootJar'))
     useJUnitPlatform()
     finalizedBy(tasks.named('jacocoTestReport'))
 }
