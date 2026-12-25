@@ -4,6 +4,12 @@ mock_provider "aws" {
       account_id = "123456789012"
     }
   }
+
+  mock_resource "aws_iam_policy" {
+    defaults = {
+      arn = "arn:aws:iam::123456789012:policy/pricing-lab-github-terraform-apply-eks-addons"
+    }
+  }
 }
 
 run "terraform_state_is_private_versioned_and_encrypted" {
@@ -153,9 +159,11 @@ run "plan_role_cannot_mutate_ecr" {
     condition = (
       length(aws_iam_role_policy.terraform_plan.policy) < 10000 &&
       length(aws_iam_role_policy.terraform_apply.policy) < 10000 &&
-      length(aws_iam_role_policy.terraform_apply_eks_addons.policy) < 10000
+      length(aws_iam_policy.terraform_apply_eks_addons.policy) < 6000 &&
+      aws_iam_role_policy_attachment.terraform_apply_eks_addons.role ==
+      aws_iam_role.terraform_apply.name
     )
-    error_message = "Terraform role inline policies must stay below the IAM size limit."
+    error_message = "Scoped IAM policy sizes and role attachment must remain valid."
   }
 }
 
@@ -355,7 +363,7 @@ run "eks_storage_permissions_are_scoped" {
   assert {
     condition = anytrue([
       for statement in jsondecode(
-        aws_iam_role_policy.terraform_apply_eks_addons.policy
+        aws_iam_policy.terraform_apply_eks_addons.policy
       ).Statement :
       statement.Sid == "ManageEKSAddons" &&
       contains(statement.Action, "eks:CreateAddon") &&
@@ -373,7 +381,7 @@ run "eks_storage_permissions_are_scoped" {
   assert {
     condition = anytrue([
       for statement in jsondecode(
-        aws_iam_role_policy.terraform_apply_eks_addons.policy
+        aws_iam_policy.terraform_apply_eks_addons.policy
       ).Statement :
       statement.Sid == "ManageEKSAddonPodIdentity" &&
       contains(statement.Action, "eks:CreatePodIdentityAssociation") &&
@@ -389,7 +397,7 @@ run "eks_storage_permissions_are_scoped" {
   assert {
     condition = anytrue([
       for statement in jsondecode(
-        aws_iam_role_policy.terraform_apply_eks_addons.policy
+        aws_iam_policy.terraform_apply_eks_addons.policy
       ).Statement :
       statement.Sid == "CreateTaggedEKSAddonRole" &&
       contains(statement.Action, "iam:CreateRole") &&
@@ -403,7 +411,7 @@ run "eks_storage_permissions_are_scoped" {
   assert {
     condition = anytrue([
       for statement in jsondecode(
-        aws_iam_role_policy.terraform_apply_eks_addons.policy
+        aws_iam_policy.terraform_apply_eks_addons.policy
       ).Statement :
       statement.Sid == "AttachEBSCSIPolicy" &&
       contains(statement.Action, "iam:AttachRolePolicy") &&
@@ -418,7 +426,7 @@ run "eks_storage_permissions_are_scoped" {
   assert {
     condition = anytrue([
       for statement in jsondecode(
-        aws_iam_role_policy.terraform_apply_eks_addons.policy
+        aws_iam_policy.terraform_apply_eks_addons.policy
       ).Statement :
       statement.Sid == "PassEBSCSIRoleToPods" &&
       contains(statement.Action, "iam:PassRole") &&

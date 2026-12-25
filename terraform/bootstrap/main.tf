@@ -754,9 +754,9 @@ resource "aws_iam_role_policy" "terraform_apply" {
   policy = local.terraform_apply_policy
 }
 
-resource "aws_iam_role_policy" "terraform_apply_eks_addons" {
-  name = "${var.name_prefix}-github-terraform-apply-eks-addons"
-  role = aws_iam_role.terraform_apply.id
+resource "aws_iam_policy" "terraform_apply_eks_addons" {
+  name        = "${var.name_prefix}-github-terraform-apply-eks-addons"
+  description = "Scoped EKS add-on and Pod Identity permissions."
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -840,4 +840,9 @@ resource "aws_iam_role_policy" "terraform_apply_eks_addons" {
       }
     ]
   })
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_apply_eks_addons" {
+  role       = aws_iam_role.terraform_apply.name
+  policy_arn = aws_iam_policy.terraform_apply_eks_addons.arn
 }

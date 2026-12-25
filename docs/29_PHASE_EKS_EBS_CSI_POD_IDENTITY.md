@@ -12,6 +12,17 @@ The change does not create a volume or claim. Existing PostgreSQL manifests
 still use ephemeral `emptyDir`; persistent storage remains a separate workload
 deployment change.
 
+## Bootstrap policy sizing
+
+An initial local Bootstrap Apply attempted to add the EKS add-on permissions as
+a second inline policy. IAM rejected it because the combined inline policy
+quota for the Terraform Apply role is 10,240 characters. The Plan role's
+read-only policy update completed, but the add-on policy was not installed and
+no EKS add-ons were created. The implementation now stores the scoped add-on
+permissions in a separate customer-managed IAM policy attached to the Apply
+role. This keeps the role's total inline-policy document size within AWS's
+10,240-character quota.
+
 ## Tests-only commit
 
 - Commit `be5c1b85c74a8665fcc53ba24d133078c2434d94`:
@@ -34,23 +45,23 @@ deployment change.
   `AmazonEBSCSIDriverPolicy`, and associates it with
   `kube-system/ebs-csi-controller-sa`.
 - Adds region/account/cluster-scoped Terraform Apply permissions. The EBS
-  add-on role and operations use a separate inline IAM policy to keep each
-  policy below IAM's 10,240-character inline limit.
-- `terraform fmt -check -recursive`: passed, 0.38 s.
+  add-on role and operations use a separate customer-managed IAM policy because
+  IAM's 10,240-character inline limit applies to the role's combined inline
+  policies.
+- `terraform fmt -check -recursive`: passed, 0.39 s.
 - `terraform -chdir=terraform/aws-foundation validate -no-color`:
-  passed, 16.53 s.
+  passed, 16.08 s.
 - `terraform -chdir=terraform/aws-foundation test -no-color`:
-  passed, 3/3, 13.19 s.
+  passed, 3/3, 14.09 s.
 - `terraform -chdir=terraform/bootstrap validate -no-color`:
-  passed, 16.33 s.
+  passed, 15.91 s.
 - `terraform -chdir=terraform/bootstrap test -no-color`:
-  passed, 9/9, 13.52 s, including IAM policy size checks.
-- `git diff --check`: passed, 0.12 s; changed files are English-only and all
+  passed, 9/9, 14.49 s, including policy quota and scope checks.
+- `git diff --check`: passed, 0.18 s. Changed files are English-only and all
   lines are at most 100 characters.
 - `sh ./gradlew --no-daemon spotlessCheck checkstyleMain checkstyleTest`:
-  passed, 39.86 s.
-- `git diff --check`, English-only text, and 100-character line check: passed.
-- GitHub CI, Bootstrap policy Apply, and EKS add-on Apply: pending.
+  passed, 40.09 s.
+- GitHub CI, Bootstrap policy Plan/Apply, and EKS add-on Plan/Apply: pending.
 - SpotBugs, JaCoCo report, and coverage verification are not applicable to
   this Terraform-only phase.
 
