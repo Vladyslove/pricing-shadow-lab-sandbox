@@ -352,7 +352,7 @@ resource "aws_eks_node_group" "platform" {
   node_group_name = "${local.eks_cluster_name}-nodes"
   node_role_arn   = aws_iam_role.eks_nodes[0].arn
   subnet_ids      = aws_subnet.eks_public[*].id
-  instance_types  = ["t3.medium"]
+  instance_types  = ["c7i-flex.large"]
   ami_type        = "AL2023_x86_64_STANDARD"
   disk_size       = 20
 
