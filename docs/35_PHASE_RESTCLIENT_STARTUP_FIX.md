@@ -65,7 +65,6 @@ API ReplicaSet remained available while the new API pod crash-looped.
 
 ## Deployment Status
 
-The engine pod is Ready in dev. The previously promoted persistence image
-continues to crash at startup, while the previous ReplicaSet serves. The fixed
-image is published but not yet promoted. Stage remains manual-sync and on its
-prior image until phase 36.
+PR #35 promoted the fixed persistence and engine tags to dev and stage. Both
+Argo Applications are now `Synced` and `Healthy`, and both API and engine
+Deployments are Ready. Dev and stage readiness endpoints return `UP`.

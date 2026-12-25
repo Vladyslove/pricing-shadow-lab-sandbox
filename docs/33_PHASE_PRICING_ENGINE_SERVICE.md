@@ -96,7 +96,7 @@ is needed, budget roughly +$2.18/day (+$15.25/week).
 
 ## Deployment status
 
-No AWS resources or worker nodes were added. Promotion PR #33 introduced the
-engine workload in dev/stage; the initial persistence image crash-looped in
-dev. The RestClient startup fix is merged, but its replacement tags still need
-promotion before dev becomes Healthy and stage is manually synced.
+No AWS resources or worker nodes were added. PR #35 re-promoted the fixed
+persistence image and engine image. Cluster, dev, and stage Argo Applications
+are all `Synced` and `Healthy`; each environment has one ready API pod, one
+ready engine pod, and one ready PostgreSQL pod.

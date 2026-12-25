@@ -53,13 +53,12 @@ images in workflow run `51857310728`, which passed in 2m1s.
 - PR #33 merged as `c63c470346c8f52d8ea8ebf2c5f5f2f53f101aff`; its
   `submit-gradle` dependency-submission check passed in 53 s, but did not run
   the Java test suite.
-- Dev synced the engine image successfully, but the updated persistence image
-  failed at startup because its RestClient builder bean was unavailable.
-- Stage remains manual-sync and is still on its prior image. Phase 35 records
-  the fix; phase 36 promotes the replacement image before stage sync.
+- The first dev sync installed the engine, but the persistence image failed at
+  startup because its RestClient builder bean was unavailable. PR #34 fixed
+  startup; PR #35 promoted the replacement image.
 
-## Rollout Plan
+## Final Rollout
 
-Dev auto-syncs. Wait for both services to be healthy after the RestClient
-hotfix image is promoted; then manually sync stage and verify both services
-there. No public load balancer or second worker node is planned.
+PR #35 merged as `565253b4378a97fca460f33eeaa9dc917840d1d9`. Dev auto-synced;
+stage was manually synced only after dev became Healthy. Both services are
+healthy in both namespaces, with no public load balancer or added worker.
