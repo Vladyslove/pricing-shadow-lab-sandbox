@@ -110,6 +110,10 @@ springBoot {
     mainClass = 'com.lab.pricing.persistence.PricingPersistenceApplication'
 }
 
+tasks.named('bootJar') {
+    mainClass = 'com.lab.pricing.persistence.PricingPersistenceApplication'
+}
+
 repositories {
     mavenCentral()
 }
