@@ -151,9 +151,9 @@ run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
   assert {
     condition = contains(
       aws_eks_node_group.platform[0].instance_types,
-      "t3.medium"
+      "c7i-flex.large"
     )
-    error_message = "The first demo node must use the bounded x86 instance type."
+    error_message = "The first demo node must use the Free Tier eligible x86 instance type."
   }
 
   assert {
