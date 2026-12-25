@@ -180,6 +180,69 @@ run "plan_role_cannot_write_terraform_state" {
   }
 }
 
+run "ec2_create_action_is_limited_to_create_tags" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "123456789012"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      !contains(statement.Action, "ec2:CreateVpc") ||
+      !contains(keys(try(statement.Condition.StringEquals, {})), "ec2:CreateAction")
+    ])
+    error_message = "ec2:CreateAction must not gate EC2 resource creation calls."
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      !contains(statement.Action, "ec2:CreateTags") ||
+      alltrue([
+        for action in [
+          "CreateVpc",
+          "CreateSubnet",
+          "CreateRouteTable",
+          "CreateInternetGateway"
+        ] :
+        contains(
+          try(statement.Condition.StringEquals["ec2:CreateAction"], []),
+          action
+        )
+      ])
+    ])
+    error_message = "Tag permissions must be limited to tags applied during creation."
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      !contains(statement.Action, "ec2:CreateSubnet") ||
+      alltrue([
+        for tag_key in [
+          "Name",
+          "ManagedBy",
+          "Purpose",
+          "kubernetes.io/cluster/pricing-lab-platform",
+          "kubernetes.io/role/elb"
+        ] :
+        contains(
+          try(statement.Condition["ForAllValues:StringEquals"]["aws:TagKeys"], []),
+          tag_key
+        )
+      ])
+    ])
+    error_message = "Subnet tag restrictions must allow all required Kubernetes tags."
+  }
+}
+
 run "bootstrap_rejects_an_unexpected_aws_account" {
   command = plan
 
