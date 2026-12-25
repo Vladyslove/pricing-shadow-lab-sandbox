@@ -1,6 +1,6 @@
 package com.lab.pricing.batch;
 
-import com.lab.pricing.core.shadow.ShadowComparator;
+import com.lab.pricing.persistence.PricingEngineClient;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -12,10 +12,11 @@ public class PriceReconciliationProcessor
         implements
             ItemProcessor<PriceReconciliationCandidate, PriceReconciliationResult> {
 
-    private final ShadowComparator comparator;
+    private final PricingEngineClient pricingEngineClient;
 
-    public PriceReconciliationProcessor(ShadowComparator comparator) {
-        this.comparator = Objects.requireNonNull(comparator, "comparator must not be null");
+    public PriceReconciliationProcessor(PricingEngineClient pricingEngineClient) {
+        this.pricingEngineClient =
+                Objects.requireNonNull(pricingEngineClient, "pricingEngineClient must not be null");
     }
 
     @Override
@@ -24,7 +25,7 @@ public class PriceReconciliationProcessor
         List<String> anomalies =
                 candidate.legacyInputAnomaly() ? List.of(candidate.anomalyNote()) : List.of();
         var diff =
-                comparator.compareBreakdowns(
+                pricingEngineClient.compareBreakdowns(
                         candidate.legacy().toBreakdown(),
                         candidate.next().toBreakdown(),
                         anomalies);

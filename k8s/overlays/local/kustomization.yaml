@@ -1,7 +1,11 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: pricing-shadow-lab
 resources:
   - ../../base
+  - ../../base/pricing-engine
 images:
   - name: pricing-shadow-lab
+    newTag: 4f-local
+  - name: pricing-engine
     newTag: 4f-local

@@ -134,7 +134,9 @@ Definitions describe this lab; they do not imply production experience.
 
 | Term | Plain-language explanation |
 |---|---|
-| Spring Boot and `pricing-core` | One Spring Boot deployable with a separate Gradle subproject for framework-independent pricing logic. |
+| `pricing-engine-service` | Stateless Spring Boot service for pricing and shadow comparison over internal REST/JSON. |
+| `pricing-contracts` | Shared request and result records exchanged between persistence and engine services. |
+| Spring Boot and `pricing-core` | Two Spring Boot deployables: persistence/orchestration and pricing engine. Only the engine packages `pricing-core` at runtime. |
 | Spring Batch reconciliation | An offline job that compares candidate legacy and new totals. |
 | Netflix DGS and GraphQL SDL | DGS serves the schema in `src/main/resources/schema/pricing.graphqls`; the SDL is the GraphQL contract. |
 | Kafka and Avro contract | Kafka transports events; Avro schemas define their serialized shape and compatibility rules. |
@@ -145,7 +147,7 @@ Definitions describe this lab; they do not imply production experience.
 | HikariCP | JDBC connection pool; the transaction-boundary test verifies connections return to it. |
 | Repeatable-read routing | Reads shared routing settings from one PostgreSQL transaction snapshot. |
 | Checkstyle, Spotless, SpotBugs | Style rules, formatting, and static analysis of compiled Java code, respectively. |
-| JaCoCo coverage gate | Measures line and branch execution; the project's threshold applies to selected `pricing-core` classes. |
+| JaCoCo coverage gate | Measures line and branch execution; thresholds apply to selected `pricing-core`, `workflow-core`, and engine classes. |
 | Micrometer Observation | Wraps `pricing.routing` so it can produce a timer metric and trace span. |
 | Low-cardinality metric tag | A tag with a bounded set of values; do not tag per-order identifiers. |
 | Datadog Agent and OpenMetrics | The optional Agent scrapes `/actuator/prometheus` and can receive OTLP; its API key stays outside Compose. |

@@ -6,18 +6,20 @@ This repository is a non-production engineering lab for designing and operating
 reliable backend systems. Pricing remains an example domain, not the identity
 or boundary of the platform.
 
-The next capability is a tenant-scoped asynchronous workflow model for long
-running operations such as partner integrations, imports, webhook delivery,
-and scheduled reconciliation. The lab remains a modular monolith until the
-runtime evidence justifies extracting a service.
+The pricing example now has a stateless pricing-engine service, while
+persistence and orchestration remain in the API service. The next capability
+is a tenant-scoped asynchronous workflow model for long-running operations
+such as partner integrations, imports, webhook delivery, and reconciliation.
+`workflow-core` remains a pure module until a separate runtime need is
+demonstrated.
 
 ## What exists today
 
-- `pricing-core` demonstrates exact financial arithmetic and safe shadow
-  migration as one domain example.
-- The Spring Boot application demonstrates REST/OpenAPI, GraphQL, PostgreSQL,
-  Kafka/Avro, batch reconciliation, health checks, and optional OTLP
-  instrumentation.
+- `pricing-engine-service` hosts `pricing-core` and demonstrates exact
+  financial arithmetic and shadow comparison.
+- The persistence/orchestration Spring Boot service demonstrates
+  REST/OpenAPI, GraphQL, PostgreSQL, Kafka/Avro, batch reconciliation, health
+  checks, and optional OTLP instrumentation.
 - `workflow-core` is a framework-independent foundation for tenant-scoped
   workflow execution. It models idempotency identity, legal state transitions,
   bounded attempts, full-jitter exponential backoff, and terminal
@@ -28,10 +30,10 @@ runtime evidence justifies extracting a service.
 
 ## Architecture principles
 
-1. **Keep one deployable modular monolith.** A package or module boundary is
-   cheaper to evolve than a new service. Extract a service only when separate
-   scaling, ownership, security, or availability requirements justify the
-   additional network and operational failure modes.
+1. **Require a concrete service boundary.** Pricing is split here to
+   demonstrate independent deployment and an internal REST contract. Keep
+   other capabilities modular until separate scaling, ownership, security, or
+   availability requirements justify their own network failure modes.
 2. **Make tenant scope explicit.** Persist workflow identity with a unique
    constraint on `(tenant_id, idempotency_key)`. Enforce tenant filtering in
    every read and update, and test cross-tenant access denial.
@@ -141,24 +143,19 @@ different hosted products with separate pricing.
 - Never run `terraform apply` from an unreviewed branch. A manual GitHub Plan
   should show the exact actions; approve only the intended changes.
 
-## Current safe next steps
+## Current deployment state
 
-1. ECR, the GitHub OIDC publisher role, and one immutable application image are
-   in place. EKS, its VPC/node group, Argo CD, and PostgreSQL are not deployed.
-2. Review the short-lived EKS foundation change. Its one-time IAM permission
-   expansion is applied from the local bootstrap state after re-authenticating
-   the operator profile; do not broaden the GitHub Apply role beyond the
-   reviewed EKS/VPC resources.
-3. Configure the EKS admin role and public `/32` repository variables. Use the
-   manual Terraform workflow with `enable_eks=true`; review the VPC, cluster,
-   KMS key, and single-node plan before approving Apply.
-4. In the next phase, install self-managed Argo CD and deploy the current app
-   plus a PostgreSQL StatefulSet/PVC into `dev` and `stage` namespaces in the
-   same cluster. Keep the app private and use `kubectl port-forward`.
-5. After verifying both environments, destroy the short-lived EKS resources
-   with an explicit destroy confirmation. Keep ECR and Terraform state intact.
-6. Only after the first deployment works, extract the workflow worker as a
-   second independently deployable service.
+- One EKS cluster, one `c7i-flex.large` node, EBS CSI, and self-managed Argo CD
+  are running in `eu-north-1`.
+- Dev and stage run the persistence service and PostgreSQL with healthy probes
+  and bound 5 GiB gp3 volumes. Stage is manually synced after dev.
+- The pricing-engine source now has an independent Spring Boot module and an
+  immutable image workflow. Promote its published image to dev/stage only
+  after the main-branch build completes.
+- Services remain internal `ClusterIP` resources; use local port-forwarding.
+  Do not add a public load balancer for this exercise.
+- The node group is fixed at one instance. Measure actual memory before adding
+  replicas or increasing requests; the Kubernetes Metrics API is unavailable.
 
 ## Official references
 

@@ -80,9 +80,10 @@ than copied wholesale.
 
 ## G — Domain-Neutral Reliability Workflows
 
-The pricing migration scenario remains one vertical example. The platform
-direction is reusable integration and workflow reliability inside the existing
-modular monolith; this does not imply a production system or client.
+The pricing migration scenario remains one vertical example. Its calculation
+engine is a separate stateless service; persistence and workflow orchestration
+remain in the API service. This is a learning architecture, not evidence of a
+production system or client.
 
 1. **Workflow lifecycle core** — tenant-scoped idempotency identity, explicit
    execution transitions, bounded attempts, jittered backoff, and terminal

@@ -1,6 +1,6 @@
 package com.lab.pricing.persistence;
 
-import com.lab.pricing.core.migration.PricingMode;
+import com.lab.pricing.workflow.routing.PricingMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

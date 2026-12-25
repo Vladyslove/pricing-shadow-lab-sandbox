@@ -7,9 +7,15 @@ on:
       - .dockerignore
       - Dockerfile
       - build.gradle
+      - settings.gradle
       - gradle/**
+      - gradle.lockfile
+      - '**/gradle.lockfile'
       - pricing-core/**
+      - pricing-contracts/**
+      - pricing-engine-service/**
       - src/**
+      - workflow-core/**
   workflow_dispatch:
 
 permissions:
@@ -40,7 +46,7 @@ jobs:
       - name: Sign in to ECR
         uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
 
-      - name: Build and publish the commit-tagged image
+      - name: Build and publish commit-tagged service images
         shell: bash
         run: |
           if [[ -z "$ECR_REPOSITORY" ]]; then
@@ -48,4 +54,7 @@ jobs:
             exit 1
           fi
           docker build --tag "$ECR_REPOSITORY:sha-$GITHUB_SHA" .
+          docker build --file Dockerfile.pricing-engine \
+            --tag "$ECR_REPOSITORY:engine-sha-$GITHUB_SHA" .
           docker push "$ECR_REPOSITORY:sha-$GITHUB_SHA"
+          docker push "$ECR_REPOSITORY:engine-sha-$GITHUB_SHA"

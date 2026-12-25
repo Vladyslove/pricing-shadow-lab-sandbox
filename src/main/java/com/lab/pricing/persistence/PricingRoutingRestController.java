@@ -1,7 +1,7 @@
 package com.lab.pricing.persistence;
 
-import com.lab.pricing.core.migration.PricingMigrationRouter.RouteDecision;
 import com.lab.pricing.core.model.Bucket;
+import com.lab.pricing.workflow.routing.PricingMigrationRouter.RouteDecision;
 import java.util.Objects;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

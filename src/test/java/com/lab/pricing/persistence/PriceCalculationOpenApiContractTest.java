@@ -31,6 +31,12 @@ class PriceCalculationOpenApiContractTest {
     private ObjectMapper objectMapper;
     @MockitoBean
     private PriceCalculationQueryService queryService;
+    @MockitoBean
+    private PricingEngineClient pricingEngineClient;
+    @MockitoBean
+    private PricingPersistenceService persistenceService;
+    @MockitoBean
+    private PricingRequestRouter pricingRequestRouter;
 
     @Test
     void publishesOpenApiContractForPriceCalculationLookup() throws Exception {

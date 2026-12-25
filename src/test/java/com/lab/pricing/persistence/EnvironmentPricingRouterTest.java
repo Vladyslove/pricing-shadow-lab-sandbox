@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.lab.pricing.core.migration.PricingMode;
-import com.lab.pricing.core.migration.PricingRoute;
 import com.lab.pricing.core.model.Bucket;
+import com.lab.pricing.workflow.routing.PricingMode;
+import com.lab.pricing.workflow.routing.PricingRoute;
 import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;

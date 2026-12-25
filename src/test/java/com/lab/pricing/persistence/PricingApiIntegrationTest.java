@@ -10,6 +10,7 @@ import com.lab.pricing.core.model.Money;
 import com.lab.pricing.core.model.OrderContext;
 import com.lab.pricing.core.model.OrderItem;
 import com.lab.pricing.core.pricing.NewPricingService;
+import com.lab.pricing.api.PricingCalculationResult;
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
@@ -86,6 +87,8 @@ class PricingApiIntegrationTest {
                                         1, true)),
                         BigDecimal.ZERO, null, BigDecimal.ZERO, false, null, eur);
         NewPricingService.PricingResult result = new NewPricingService().price(order);
-        return persistenceService.persist(result).calculationId().toString();
+        PricingCalculationResult apiResult =
+                new PricingCalculationResult(result.breakdown(), result.auditRecord());
+        return persistenceService.persist(apiResult).calculationId().toString();
     }
 }

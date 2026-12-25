@@ -1,3 +1,5 @@
 rootProject.name = 'pricing-shadow-lab'
+include 'pricing-contracts'
 include 'pricing-core'
 include 'workflow-core'
+include 'pricing-engine-service'

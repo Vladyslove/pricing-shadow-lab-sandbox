@@ -1,4 +1,5 @@
 dependencies {
+    implementation project(':pricing-contracts')
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
 }
@@ -19,6 +20,7 @@ tasks.named('jacocoTestReport') {
 tasks.named('jacocoTestCoverageVerification') {
     classDirectories.setFrom(sourceSets.main.output.asFileTree.matching {
         include 'com/lab/platform/workflow/**'
+        include 'com/lab/pricing/workflow/routing/PricingMigrationRouter*.class'
     })
     violationRules {
         rule {

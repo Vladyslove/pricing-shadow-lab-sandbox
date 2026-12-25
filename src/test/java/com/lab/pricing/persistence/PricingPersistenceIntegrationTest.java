@@ -8,6 +8,7 @@ import com.lab.pricing.core.model.Money;
 import com.lab.pricing.core.model.OrderContext;
 import com.lab.pricing.core.model.OrderItem;
 import com.lab.pricing.core.pricing.NewPricingService;
+import com.lab.pricing.api.PricingCalculationResult;
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
@@ -47,7 +48,7 @@ class PricingPersistenceIntegrationTest {
 
     @Test
     void EnversTracksStateChangesWhileCustomSnapshotRemainsImmutable() {
-        NewPricingService.PricingResult result = priceOrder();
+        PricingCalculationResult result = priceOrder();
         PricingPersistenceService.PersistenceReceipt receipt = persistenceService.persist(result);
 
         PriceCalculationEntity persisted =
@@ -68,12 +69,13 @@ class PricingPersistenceIntegrationTest {
         assertNotNull(snapshot.getInputsSnapshot());
     }
 
-    private NewPricingService.PricingResult priceOrder() {
+    private PricingCalculationResult priceOrder() {
         Currency eur = Currency.getInstance("EUR");
         OrderContext order =
                 new OrderContext("persisted-order", Bucket.TOURS, List.of(
                         new OrderItem("tour-a", new Money(new BigDecimal("19.00"), eur), 1, true)),
                         BigDecimal.ZERO, null, BigDecimal.ZERO, false, null, eur);
-        return new NewPricingService().price(order);
+        NewPricingService.PricingResult result = new NewPricingService().price(order);
+        return new PricingCalculationResult(result.breakdown(), result.auditRecord());
     }
 }

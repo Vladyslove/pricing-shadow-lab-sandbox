@@ -1,7 +1,6 @@
 package com.lab.pricing.batch;
 
 import com.lab.pricing.core.model.Bucket;
-import com.lab.pricing.core.shadow.ShadowComparator;
 import javax.sql.DataSource;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.configuration.annotation.StepScope;
@@ -32,11 +31,6 @@ public class PriceReconciliationJobConfiguration {
             WHERE bucket = ?
             ORDER BY id, source_version
             """;
-
-    @Bean
-    public ShadowComparator shadowComparator() {
-        return new ShadowComparator();
-    }
 
     @Bean
     @StepScope

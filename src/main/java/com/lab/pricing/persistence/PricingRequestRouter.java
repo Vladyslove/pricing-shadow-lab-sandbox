@@ -1,7 +1,7 @@
 package com.lab.pricing.persistence;
 
-import com.lab.pricing.core.migration.PricingMigrationRouter;
 import com.lab.pricing.core.model.Bucket;
+import com.lab.pricing.workflow.routing.PricingMigrationRouter;
 
 public interface PricingRequestRouter {
 

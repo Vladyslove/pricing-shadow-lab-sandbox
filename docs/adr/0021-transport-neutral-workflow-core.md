@@ -32,6 +32,5 @@ at-least-once delivery idempotently.
 - The current module is an in-memory immutable model only; it does not promise
   durable idempotency, scheduling, leases, queue delivery, or multi-tenant
   authorization.
-- A single deployable modular monolith remains the simplest architecture until
-  scaling, ownership, security, or availability evidence supports service
-  extraction.
+- The workflow capability remains a module in the persistence service until
+  scaling, ownership, security, or availability evidence supports extracting it.

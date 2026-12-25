@@ -1,6 +1,6 @@
 package com.lab.pricing.persistence;
 
-import com.lab.pricing.core.migration.PricingMigrationRouter;
+import com.lab.pricing.workflow.routing.PricingMigrationRouter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

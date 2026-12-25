@@ -1,0 +1,87 @@
+# Phase 33 — Stateless Pricing Engine Service
+
+## Boundary
+
+- `pricing-engine-service` hosts new pricing, legacy pricing, and shadow
+  comparison behind internal REST/JSON endpoints.
+- `pricing-contracts` holds the shared immutable request and result records.
+- The persistence/orchestration service owns PostgreSQL, REST/GraphQL, batch,
+  bucket routing, canary decisions, and the kill switch. It calls the engine,
+  persists the selected result, and returns the route and any shadow diff.
+- `pricing-core` is no longer a runtime dependency of the persistence service.
+  The standalone CLI demo remains available with `:pricing-core:run`.
+- The local Kustomize overlay contains both services. Dev/stage promotion is
+  pending publication of the new immutable engine image.
+
+## Cost
+
+The estimated baseline remains about $4.79/day. The new service adds one
+200m CPU / 256 MiB pod in each environment, for 400m CPU / 512 MiB total
+requests. On the current node, requested resources rise from 1100m/1732 MiB to
+about 1500m/2244 MiB, with no planned new worker, database, volume, cluster, or
+load balancer. Expected compute-cost increase: about $0/day. ECR image storage
+is additional and depends on image size.
+
+The node group is fixed at one worker and the Kubernetes Metrics API is not
+installed, so actual memory headroom is unknown. If another `c7i-flex.large`
+is needed, budget roughly +$2.18/day (+$15.25/week).
+
+## Tests-only commit
+
+- Commit `d4e319bdbba0affa88533791311f7542e4f3e677`:
+  `test: define the pricing engine service boundary`.
+- `PricingEngineServiceBoundaryTest` compiled and failed as expected before
+  implementation: 7 tests failed because the modules, APIs, image workflow,
+  and manifests did not yet exist. Result: **expected red**, 30.27 s.
+
+  ```powershell
+  $test = 'com.lab.pricing.architecture.PricingEngineServiceBoundaryTest'
+  .\gradlew.bat :test --tests $test --rerun-tasks --console=plain
+  ```
+
+- The pre-commit Spotless and Checkstyle hook passed in 47 s:
+
+  ```sh
+  sh ./gradlew --no-daemon spotlessCheck checkstyleMain checkstyleTest
+  ```
+
+## Implementation commit
+
+- Commit: this implementation commit,
+  `feat: split pricing engine into a stateless service`.
+- `.\gradlew.bat clean check --console=plain --profile`: **passed**, 305.64 s.
+  The JUnit reports contain 54 tests, 0 failures, and 11 skipped Testcontainers
+  tests; the local Docker CLI is not installed.
+- Implementation pre-commit `.\gradlew.bat --no-daemon spotlessCheck
+  checkstyleMain checkstyleTest --console=plain` passed in 49.92 s.
+- Implementation pre-commit `.\gradlew.bat --no-daemon spotlessCheck
+  checkstyleMain checkstyleTest --console=plain`: passed in 49.92 s.
+  - The Gradle profile recorded root task durations: tests 1m9.30s; Checkstyle
+    main/test 44.646/46.997s; SpotBugs main/test 35.929/40.931s; JaCoCo report
+    6.529s; Spotless Java check 0.059s.
+  - `pricing-core`: tests 15.052s; Checkstyle main/test 1m15.30s/1m15.16s;
+    SpotBugs main/test 1m19.85s/1m20.22s; coverage verification 0.614s;
+    JaCoCo report 4.886s.
+  - `workflow-core`: tests 19.112s; Checkstyle main/test 59.106s/57.107s;
+    SpotBugs main/test 39.609s/38.160s; coverage verification 0.229s;
+    JaCoCo report 1.259s.
+  - `pricing-engine-service`: tests 1m22.51s; Checkstyle main/test
+    58.413s/1m2.03s; SpotBugs main/test 22.060s/23.522s; coverage verification
+    0.261s; JaCoCo report 0.920s.
+  - `pricing-contracts`: Checkstyle main 56.180s and SpotBugs main 33.720s; no
+    tests or coverage gate.
+  - Spotless Java check durations: root 0.059s, contracts 0.002s, core 0.009s,
+    engine 0.004s, workflow 0.005s. Aggregate `spotlessCheck` tasks were
+    UP-TO-DATE. All quality gates and reports passed.
+- `kubectl kustomize k8s/overlays/local`: passed in 0.44 s and rendered the
+  persistence service, pricing engine, and PostgreSQL. Dev and stage overlays
+  also rendered successfully; they remain unchanged pending image promotion.
+- No local Docker image build was run. GitHub image publication and Argo
+  promotion are pending merge.
+
+## Deployment status
+
+No AWS resources or worker nodes were added. The pricing engine uses the
+existing immutable ECR repository with an `engine-sha-` tag and remains
+`ClusterIP`-only. Promote the published engine image to dev/stage after the
+main-branch image workflow succeeds; keep stage on explicit manual sync.

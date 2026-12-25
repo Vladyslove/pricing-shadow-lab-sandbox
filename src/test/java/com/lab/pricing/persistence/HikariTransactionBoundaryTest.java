@@ -3,7 +3,7 @@ package com.lab.pricing.persistence;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import com.lab.pricing.core.pricing.NewPricingService;
+import com.lab.pricing.api.PricingCalculationResult;
 import java.lang.reflect.Method;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -15,7 +15,7 @@ class HikariTransactionBoundaryTest {
     void transactionBoundariesStopBeforeRestOrGraphqlSerialization() throws Exception {
         Method persist =
                 PricingPersistenceService.class
-                        .getMethod("persist", NewPricingService.PricingResult.class);
+                        .getMethod("persist", PricingCalculationResult.class);
         Method query = PriceCalculationQueryService.class.getMethod("find", UUID.class);
         Method rest = PriceCalculationRestController.class.getMethod("find", UUID.class);
         Method graphql =

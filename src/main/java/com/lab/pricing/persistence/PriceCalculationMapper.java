@@ -1,9 +1,9 @@
 package com.lab.pricing.persistence;
 
+import com.lab.pricing.api.PricingCalculationResult;
 import com.lab.pricing.core.model.FxQuote;
 import com.lab.pricing.core.model.Money;
 import com.lab.pricing.core.model.OrderContext;
-import com.lab.pricing.core.pricing.NewPricingService;
 import java.math.BigDecimal;
 import java.util.Currency;
 import org.mapstruct.Mapper;
@@ -32,7 +32,7 @@ public interface PriceCalculationMapper {
     @Mapping(target = "roundingContract", source = "auditRecord.roundingContract")
     @Mapping(target = "ruleVersion", source = "auditRecord.ruleVersion")
     @Mapping(target = "calculatedAt", source = "auditRecord.calculatedAt")
-    PriceCalculationEntity toEntity(NewPricingService.PricingResult result);
+    PriceCalculationEntity toEntity(PricingCalculationResult result);
 
     @Mapping(target = "id", expression = "java(entity.getId().toString())")
     @Mapping(target = "bucket", expression = "java(entity.getBucket().name())")

@@ -1,6 +1,6 @@
 package com.lab.pricing.persistence;
 
-import com.lab.pricing.core.pricing.NewPricingService;
+import com.lab.pricing.api.PricingCalculationResult;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
@@ -37,7 +37,7 @@ public class PricingPersistenceService {
     }
 
     @Transactional
-    public PersistenceReceipt persist(NewPricingService.PricingResult result) {
+    public PersistenceReceipt persist(PricingCalculationResult result) {
         Objects.requireNonNull(result, "result must not be null");
         PriceCalculationEntity calculation =
                 calculationRepository.saveAndFlush(calculationMapper.toEntity(result));
