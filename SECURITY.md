@@ -2,20 +2,20 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+This is a personal learning project, not a production service. Security fixes are
+considered for the `main` branch on a best-effort basis. No release or older
+branch has a guaranteed security-support window.
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Please report vulnerabilities through
+[GitHub private vulnerability reporting][private-report].
+Do not post exploit details in public issues.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Reports are triaged as time permits. No response-time or remediation SLA is
+promised.
+
+For the dependency-alert review cadence, see the
+[weekly maintenance runbook](docs/security-maintenance.md).
+
+[private-report]: https://github.com/Vladyslove/pricing-shadow-lab-sandbox/security/advisories/new
