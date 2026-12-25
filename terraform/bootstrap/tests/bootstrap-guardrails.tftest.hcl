@@ -330,6 +330,71 @@ run "apply_role_can_read_eks_nodegroup_service_linked_role" {
   }
 }
 
+run "eks_storage_permissions_are_scoped" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    expected_account_id        = "123456789012"
+    github_repository_id       = "1234567890"
+    github_repository_owner_id = "12345678"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_plan.policy).Statement :
+      !contains(statement.Action, "eks:DescribeAddon") ||
+      statement.Resource == "*"
+    ])
+    error_message = "The plan role must be able to inspect EKS add-ons."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      statement.Sid == "ManageEKSAddons" &&
+      contains(statement.Action, "eks:CreateAddon") &&
+      contains(statement.Action, "eks:DeleteAddon") &&
+      contains(statement.Action, "eks:DescribeAddon") &&
+      contains(statement.Action, "eks:UpdateAddon") &&
+      contains(
+        statement.Resource,
+        "arn:aws:eks:eu-north-1:123456789012:addon/pricing-lab-platform/aws-ebs-csi-driver/*"
+      )
+    ])
+    error_message = "EKS add-on access must be limited to the demo cluster add-ons."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      statement.Sid == "ManageEKSAddonPodIdentity" &&
+      contains(statement.Action, "eks:CreatePodIdentityAssociation") &&
+      contains(statement.Action, "eks:DeletePodIdentityAssociation") &&
+      contains(
+        statement.Resource,
+        "arn:aws:eks:eu-north-1:123456789012:podidentityassociation/pricing-lab-platform/*"
+      )
+    ])
+    error_message = "Pod Identity associations must be scoped to the demo cluster."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      statement.Sid == "PassEBSCSIRoleToPods" &&
+      contains(statement.Action, "iam:PassRole") &&
+      statement.Resource ==
+      "arn:aws:iam::123456789012:role/pricing-lab-platform-ebs-csi" &&
+      statement.Condition.StringEquals["iam:PassedToService"] ==
+      "pods.eks.amazonaws.com"
+    ])
+    error_message = "Only the EBS CSI role may be passed to EKS Pod Identity."
+  }
+}
+
 run "bootstrap_rejects_an_unexpected_aws_account" {
   command = plan
 

@@ -157,6 +157,33 @@ run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
   }
 
   assert {
+    condition = (
+      aws_eks_addon.pod_identity_agent[0].addon_name == "eks-pod-identity-agent" &&
+      aws_eks_addon.ebs_csi[0].addon_name == "aws-ebs-csi-driver" &&
+      aws_eks_addon.ebs_csi[0].pod_identity_association[0].service_account ==
+      "ebs-csi-controller-sa" &&
+      aws_eks_addon.ebs_csi[0].pod_identity_association[0].role_arn ==
+      aws_iam_role.eks_ebs_csi[0].arn
+    )
+    error_message = "EBS CSI must use its dedicated EKS Pod Identity role."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role.eks_ebs_csi[0].name == "pricing-lab-platform-ebs-csi" &&
+      strcontains(
+        aws_iam_role.eks_ebs_csi[0].assume_role_policy,
+        "pods.eks.amazonaws.com"
+      ) &&
+      strcontains(
+        aws_iam_role_policy_attachment.eks_ebs_csi[0].policy_arn,
+        "AmazonEBSCSIDriverPolicy"
+      )
+    )
+    error_message = "EBS CSI permissions must use a dedicated Pod Identity role."
+  }
+
+  assert {
     condition     = aws_eks_access_entry.admin[0].principal_arn == var.eks_admin_role_arn
     error_message = "Kubernetes admin access must map to the configured IAM role."
   }
