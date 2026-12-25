@@ -422,7 +422,10 @@ locals {
           "ForAllValues:StringEquals" = {
             "aws:TagKeys" = [
               "ManagedBy",
-              "Purpose"
+              "Name",
+              "Purpose",
+              "kubernetes.io/cluster/${local.eks_cluster_name}",
+              "kubernetes.io/role/elb"
             ]
           }
         }
