@@ -55,6 +55,14 @@ run "github_oidc_trust_is_limited_to_the_main_branch" {
     private_subnet_ids         = []
   }
 
+  override_resource {
+    target          = aws_ecr_repository.application
+    override_during = plan
+    values = {
+      arn = "arn:aws:ecr:eu-central-1:123456789012:repository/pricing-lab/pricing-shadow-lab"
+    }
+  }
+
   assert {
     condition = strcontains(
       aws_iam_role.github_actions[0].assume_role_policy,
@@ -64,6 +72,14 @@ run "github_oidc_trust_is_limited_to_the_main_branch" {
       ])
     )
     error_message = "GitHub Actions trust must be restricted to the main branch."
+  }
+
+  assert {
+    condition = contains(
+      jsondecode(local.ecr_push_policy).Statement[1].Action,
+      "ecr:BatchGetImage"
+    )
+    error_message = "The publisher role must read existing ECR manifests."
   }
 }
 
