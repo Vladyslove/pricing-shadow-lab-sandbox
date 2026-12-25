@@ -18,10 +18,14 @@ import org.yaml.snakeyaml.Yaml;
 class GitOpsPromotionManifestTest {
 
     private static final Pattern IMMUTABLE_IMAGE_TAG = Pattern.compile("sha-[0-9a-f]{40}");
+    private static final Pattern IMMUTABLE_ENGINE_IMAGE_TAG =
+            Pattern.compile("engine-sha-[0-9a-f]{40}");
     private static final String ECR_REPOSITORY =
             "780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab";
     private static final String PUBLISHED_IMAGE_TAG =
-            "sha-7883a02a387e7663a9429e75fb04b60729184e5b";
+            "sha-1c7d79511318fbf3d29af22a59335ec90836c0e9";
+    private static final String PUBLISHED_ENGINE_IMAGE_TAG =
+            "engine-sha-1c7d79511318fbf3d29af22a59335ec90836c0e9";
 
     @Test
     void devAndStageUseSeparateProfilesAndImmutableImages() throws IOException {
@@ -44,8 +48,12 @@ class GitOpsPromotionManifestTest {
         assertFalse(stageData.containsKey("PRICING_DB_PASSWORD"));
         assertPublishedImage(devOverlay);
         assertPublishedImage(stageOverlay);
+        assertPublishedEngineImage(devOverlay);
+        assertPublishedEngineImage(stageOverlay);
         assertImmutableTag(devOverlay);
         assertImmutableTag(stageOverlay);
+        assertImmutableEngineTag(devOverlay);
+        assertImmutableEngineTag(stageOverlay);
     }
 
     @Test
@@ -67,6 +75,8 @@ class GitOpsPromotionManifestTest {
 
         assertTrue(devResources.contains("../../base/postgres"));
         assertTrue(stageResources.contains("../../base/postgres"));
+        assertTrue(devResources.contains("../../base/pricing-engine"));
+        assertTrue(stageResources.contains("../../base/pricing-engine"));
         assertFalse(devResources.contains("external-secret.yaml"));
         assertFalse(stageResources.contains("external-secret.yaml"));
         assertFalse(postgresVolume.containsKey("emptyDir"));
@@ -135,6 +145,8 @@ class GitOpsPromotionManifestTest {
                                 + "062b18b96a7aff071d4dc91bc00c4c1a7945b076"));
         assertTrue(workflow.contains("vars.AWS_ECR_PUSH_ROLE_ARN"));
         assertTrue(workflow.contains(":sha-$GITHUB_SHA"));
+        assertTrue(workflow.contains("Dockerfile.pricing-engine"));
+        assertTrue(workflow.contains(":engine-sha-$GITHUB_SHA"));
         assertFalse(workflow.contains(":latest"));
     }
 
@@ -150,6 +162,28 @@ class GitOpsPromotionManifestTest {
 
         assertEquals(ECR_REPOSITORY, image.get("newName"));
         assertEquals(PUBLISHED_IMAGE_TAG, image.get("newTag"));
+    }
+
+    private void assertPublishedEngineImage(Map<?, ?> overlay) {
+        Map<?, ?> image = engineImage(overlay);
+
+        assertEquals(ECR_REPOSITORY, image.get("newName"));
+        assertEquals(PUBLISHED_ENGINE_IMAGE_TAG, image.get("newTag"));
+    }
+
+    private void assertImmutableEngineTag(Map<?, ?> overlay) {
+        String tag = engineImage(overlay).get("newTag").toString();
+
+        assertTrue(
+                IMMUTABLE_ENGINE_IMAGE_TAG.matcher(tag).matches(),
+                "Engine image tag must be a commit SHA.");
+    }
+
+    private Map<?, ?> engineImage(Map<?, ?> overlay) {
+        List<?> images = (List<?>) overlay.get("images");
+        return images.stream().map(this::asMap)
+                .filter(image -> "pricing-engine".equals(image.get("name"))).findFirst()
+                .orElseThrow();
     }
 
     private String remoteKey(Object entry) {
