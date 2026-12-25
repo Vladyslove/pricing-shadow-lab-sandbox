@@ -2,32 +2,37 @@
 
 ## Runtime Shape
 
-The repository is a modular monolith with one Spring Boot deployable and
-separate pure-Java Gradle subprojects:
+The pricing runtime has two Spring Boot deployables and separate Java modules:
 
-- `pricing-core`: pricing models, rounding, calculations, migration routing,
-  FX cache, and shadow comparison.
-- `workflow-core`: tenant-scoped asynchronous execution state, attempt bounds,
-  retry scheduling, and terminal outcomes.
-- Root application adapters: REST/OpenAPI, GraphQL, PostgreSQL persistence,
-  Kafka/Avro, and Spring Batch.
+- `pricing-engine-service`: stateless internal REST/JSON API for pricing and
+  shadow comparison.
+- `pricing-core`: framework-independent pricing calculations, FX support, and
+  shadow comparison, included in the engine runtime only.
+- `pricing-contracts`: immutable request, result, and model records shared
+  across the service boundary.
+- `workflow-core`: migration routing policy and tenant-scoped asynchronous
+  execution rules.
+- Root Spring Boot service: REST/OpenAPI, GraphQL, PostgreSQL persistence,
+  Kafka/Avro, batch reconciliation, and routing orchestration.
 
-Application adapters depend on the pure domain modules; the cores do not
-depend on Spring, persistence, Kafka, or batch frameworks. The workflow module
-is a domain foundation and is not yet connected to a persistence store, API,
-or queue. ArchUnit tests enforce the pricing-core package boundaries and
-prevent cycles.
+The persistence service calls the engine and stores its calculation and audit
+snapshot. Batch reconciliation sends stored breakdowns to the engine for diff
+classification. The persistence service depends on `pricing-contracts` and
+`workflow-core`, not on `pricing-core`. Workflow persistence and queue
+adapters remain future work. ArchUnit protects the pricing package boundaries.
 
 ## Price Calculation Path
 
-1. A request is validated and mapped to an immutable pricing input.
-2. The pricing core calculates base, discount, tax, FX conversion, and final
-   total using explicit decimal and rounding rules.
-3. An audit snapshot records inputs and the rules used for the calculation.
-4. The shadow comparator classifies differences between the legacy and new
-   calculation results.
-5. A routing policy chooses the legacy or new route and can request shadow
-   execution.
+1. `POST /api/price-calculations` receives an immutable `OrderContext`.
+2. The persistence service asks its database-backed router to apply bucket
+   mode, canary percentage, and the global kill switch.
+3. A new route calls `POST /internal/v1/prices`; a legacy route calls
+   `/internal/v1/legacy-prices`.
+4. Shadow mode calls `/internal/v1/shadow-comparisons`, serves the legacy
+   result, and returns the diff alongside the route decision.
+5. The persistence service stores the selected result and audit snapshot.
+6. Batch reconciliation calls `POST /internal/v1/shadow-diffs` to classify
+   stored legacy/new breakdowns.
 
 The lab models these behaviors for testing and learning. It does not process
 real orders or customer payments.
@@ -35,6 +40,7 @@ real orders or customer payments.
 ## Contracts and Persistence
 
 - REST contract: Springdoc-generated OpenAPI at `/v3/api-docs`.
+- Internal pricing contract: `pricing-contracts` records over REST/JSON.
 - GraphQL contract: `src/main/resources/schema/pricing.graphqls`.
 - Kafka event contract: `src/main/resources/avro/price-update-event.avsc`.
 - Database schema: Flyway migrations under `src/main/resources/db/migration`.
@@ -43,14 +49,14 @@ real orders or customer payments.
 
 ## Runtime Routing Configuration
 
-The current Spring application reads bucket mode/canary percentage and the
-global kill switch from PostgreSQL for each routing decision in a
-repeatable-read transaction. The core also has an in-memory router for unit
-tests and the CLI demo.
+The persistence service reads bucket mode/canary percentage and the global
+kill switch from PostgreSQL for each routing decision in a repeatable-read
+transaction. Routing stays in the orchestration service; the pricing engine
+does not own feature flags or database state.
 
-The Kubernetes manifests are an initial local example. Separate versioned
-configuration for multiple environments and GitOps-managed flag promotion are
-planned follow-up work; they are not yet implemented.
+The local Kustomize overlay contains both services. Dev/stage engine image
+promotion follows the immutable-image workflow after the engine image is
+published from main.
 
 ## Observability and Delivery
 
@@ -61,9 +67,10 @@ Datadog Agent configuration is optional. Workflow telemetry should use bounded
 status/operation labels; tenant IDs, idempotency keys, execution IDs, URLs, and
 free-form failure text must not become metric dimensions.
 
-GitLab CI runs Gradle verification and builds the container image. Kubernetes
-manifests, Terraform, and the Datadog Agent file are learning assets and have
-not all been applied to live cloud infrastructure.
+GitLab CI runs Gradle verification and builds both container images. The
+GitHub Actions workflow publishes the persistence and engine images to the
+same ECR repository with distinct immutable tag prefixes. Terraform and the
+Datadog Agent file remain optional learning assets.
 
 See [`platform-evolution.md`](platform-evolution.md) for the domain-neutral
 workflow direction, telemetry comparison, and staged cloud roadmap.

@@ -18,7 +18,6 @@ class PricingCoreModuleBoundaryTest {
             Set.of(
                     "com.lab.pricing.core.model",
                     "com.lab.pricing.core.pricing",
-                    "com.lab.pricing.core.migration",
                     "com.lab.pricing.core.shadow",
                     "com.lab.pricing.core.fx");
 

@@ -1,8 +1,8 @@
 package com.lab.pricing.persistence;
 
-import com.lab.pricing.core.migration.PricingMigrationRouter;
-import com.lab.pricing.core.migration.PricingMigrationRouter.BucketConfiguration;
 import com.lab.pricing.core.model.Bucket;
+import com.lab.pricing.workflow.routing.PricingMigrationRouter;
+import com.lab.pricing.workflow.routing.PricingMigrationRouter.BucketConfiguration;
 import java.util.Objects;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;

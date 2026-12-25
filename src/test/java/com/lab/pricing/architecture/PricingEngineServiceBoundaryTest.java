@@ -41,7 +41,9 @@ class PricingEngineServiceBoundaryTest {
                                 + "PricingEngineController.java");
 
         assertTrue(controller.contains("@PostMapping(\"/prices\")"));
+        assertTrue(controller.contains("@PostMapping(\"/legacy-prices\")"));
         assertTrue(controller.contains("@PostMapping(\"/shadow-diffs\")"));
+        assertTrue(controller.contains("@PostMapping(\"/shadow-comparisons\")"));
         assertTrue(controller.contains("NewPricingService"));
         assertTrue(controller.contains("ShadowComparator"));
     }

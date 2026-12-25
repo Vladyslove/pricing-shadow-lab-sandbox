@@ -50,7 +50,7 @@ class KubernetesDeploymentManifestTest {
 
     @Test
     void podAndApplicationContainerUseRestrictedSecurityContexts() throws IOException {
-        Map<?, ?> deployment = readYaml("k8s/base/pricing-shadow-lab-deployment.yaml");
+        Map<?, ?> deployment = readYaml("k8s/base/application/pricing-shadow-lab-deployment.yaml");
         Map<?, ?> spec = asMap(deployment.get("spec"));
         Map<?, ?> template = asMap(spec.get("template"));
         Map<?, ?> podSpec = asMap(template.get("spec"));
@@ -69,15 +69,18 @@ class KubernetesDeploymentManifestTest {
     void localOverlayUsesBaseAndExplicitImageTag() throws IOException {
         Map<?, ?> overlay = readYaml("k8s/overlays/local/kustomization.yaml");
 
-        assertEquals(List.of("../../base"), overlay.get("resources"));
+        assertEquals(List.of("../../base", "../../base/pricing-engine"), overlay.get("resources"));
         Map<?, ?> image = asMap(((List<?>) overlay.get("images")).getFirst());
         assertEquals("pricing-shadow-lab", image.get("name"));
         assertEquals("4f-local", image.get("newTag"));
+        Map<?, ?> engineImage = asMap(((List<?>) overlay.get("images")).get(1));
+        assertEquals("pricing-engine", engineImage.get("name"));
+        assertEquals("4f-local", engineImage.get("newTag"));
     }
 
     @Test
     void localConfigMapUsesOptionalTelemetryWithoutCredentials() throws IOException {
-        Map<?, ?> configMap = readYaml("k8s/base/config-map.yaml");
+        Map<?, ?> configMap = readYaml("k8s/base/application/config-map.yaml");
         Map<?, ?> data = asMap(configMap.get("data"));
 
         assertEquals("false", data.get("OTEL_METRICS_ENABLED"));

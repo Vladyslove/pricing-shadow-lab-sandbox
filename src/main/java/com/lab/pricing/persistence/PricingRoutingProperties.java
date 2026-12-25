@@ -1,7 +1,7 @@
 package com.lab.pricing.persistence;
 
-import com.lab.pricing.core.migration.PricingMode;
 import com.lab.pricing.core.model.Bucket;
+import com.lab.pricing.workflow.routing.PricingMode;
 import java.util.EnumMap;
 import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;

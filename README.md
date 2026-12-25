@@ -19,15 +19,21 @@ playful placeholder labels. This project is not affiliated with either team.
 
 ## What It Demonstrates
 
-- A pure-Java `pricing-core` Gradle subproject for money, pricing, migration,
-  shadow comparison, and FX concerns.
+- A pure-Java `pricing-core` Gradle subproject for pricing calculations,
+  legacy behavior, shadow comparison, and FX concerns.
+- `pricing-engine-service`, a stateless Spring Boot service hosting
+  `pricing-core` behind an internal REST/JSON API.
+- `pricing-contracts`, a Java module defining request and result records shared
+  across the engine and persistence services.
 - A framework-independent `workflow-core` for tenant-scoped workflow identity,
-  guarded state transitions, bounded attempts, jittered backoff, and
-  dead-letter outcomes. Persistence and queue adapters are future work.
+  bucket routing, guarded state transitions, bounded attempts, jittered
+  backoff, and dead-letter outcomes. Workflow persistence and queue adapters
+  are future work.
 - Explicit decimal rounding, currency handling, tax modes, discounts, FX quotes,
   audit records, and deterministic shadow comparisons.
-- A Spring Boot application with REST/OpenAPI, GraphQL, PostgreSQL/Flyway,
-  Envers, Kafka/Avro, and Spring Batch examples.
+- A Spring Boot persistence/orchestration service with REST/OpenAPI, GraphQL,
+  PostgreSQL/Flyway, Envers, Kafka/Avro, and Spring Batch examples. Its
+  calculation endpoint calls the engine before persisting.
 - PostgreSQL-backed bucket routing by default, plus version-controlled
   `dev` and `stage` profile flags that apply on application restart.
 - Micrometer observations, Actuator metrics, OTLP tracing configuration, and
@@ -38,17 +44,24 @@ playful placeholder labels. This project is not affiliated with either team.
 ## Architecture
 
 ```text
-REST / GraphQL / PostgreSQL / Kafka / Batch adapters
-                |                       |
-                v                       v
-          pricing-core            workflow-core
+pricing-shadow-lab
+  REST/GraphQL, routing, persistence, batch
+                    |
+               REST/JSON
+                    v
+pricing-engine-service ------> pricing-core
+         ^                         |
+         +----- pricing-contracts -+
 ```
 
-The root Gradle project is the Spring Boot application. `pricing-core` contains
-framework-independent pricing and shadow logic; `workflow-core` contains
-framework-independent asynchronous workflow rules. The repository targets one
-deployable modular monolith; Kubernetes and cloud manifests are learning
-examples, not evidence of a verified production deployment.
+The root Gradle project is the persistence/orchestration service. It stores
+prices and audit snapshots, coordinates batch reconciliation, and keeps
+database-backed bucket routing through `workflow-core`. The stateless engine
+calculates new or legacy prices and classifies shadow differences. In shadow
+mode the API serves legacy and returns the diff. Both services use records from
+`pricing-contracts`; only the engine includes `pricing-core` at runtime.
+Dev/stage image promotion remains a reviewed Git change after each image is
+published.
 
 See [`docs/architecture.md`](docs/architecture.md),
 [`docs/roadmap.md`](docs/roadmap.md),
@@ -77,13 +90,14 @@ chmod +x gradlew
 ```
 
 `check` runs tests and the configured quality gates, including Checkstyle,
-Spotless, SpotBugs, and the `pricing-core` JaCoCo coverage verification.
-PostgreSQL/Kafka integration tests use Testcontainers.
+Spotless, SpotBugs, and JaCoCo coverage verification for `pricing-core`,
+`workflow-core`, and `pricing-engine-service`. PostgreSQL/Kafka integration
+tests use Testcontainers.
 
 ## GitLab CI
 
 `.gitlab-ci.yml` runs `clean check`, publishes test/coverage reports, and builds
-the container image. Its Docker-in-Docker service requires a GitLab runner that
+both service images. Its Docker-in-Docker service requires a GitLab runner that
 permits privileged Docker services; if the selected runner does not, configure
 a rootless builder instead.
 
@@ -97,7 +111,13 @@ PRICING_DB_URL
 PRICING_DB_USER
 PRICING_DB_PASSWORD
 PRICING_KAFKA_ENABLED=false
+PRICING_ENGINE_BASE_URL=http://localhost:8081
 ```
+
+Run the engine with `:pricing-engine-service:bootRun` on port 8081. The
+persistence/orchestration service starts with `.\gradlew.bat bootRun` and still
+requires PostgreSQL. Configure `PRICING_ENGINE_BASE_URL` to point it at the
+engine. The pure-Java CLI demo is available with `.\gradlew.bat :pricing-core:run`.
 
 Never commit credentials, real customer data, database dumps, Terraform state,
 or generated plans.
@@ -117,11 +137,12 @@ manifests.
 The sample PostgreSQL volume uses `emptyDir` and loses data when its pod is
 recreated, so it is only suitable for a disposable local exercise.
 
-The `dev` and `stage` overlays use separate namespaces and commit-SHA image
-tags. The GitHub Actions workflow publishes images to ECR using repository
+The `dev` and `stage` overlays use separate namespaces and immutable image
+tags. The GitHub Actions workflow publishes both images to ECR using repository
 variables `AWS_REGION`, `AWS_ECR_PUSH_ROLE_ARN`, and `ECR_REPOSITORY`; the AWS
-role is restricted to the `main` branch. Update an overlay's image tag through
-a reviewed Git change. Argo CD auto-syncs `dev`; `stage` requires an explicit
+role is restricted to the `main` branch. Engine image tags use the
+`engine-sha-` prefix in the same ECR repository. Update overlay tags through a
+reviewed Git change. Argo CD auto-syncs `dev`; `stage` requires an explicit
 sync. Both overlays expect a preconfigured External Secrets Operator
 `ClusterSecretStore` named `aws-secrets-manager`.
 

@@ -1,13 +1,20 @@
 package com.lab.pricing.batch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.when;
 
 import com.lab.pricing.core.model.Bucket;
+import com.lab.pricing.core.model.PriceBreakdown;
+import com.lab.pricing.core.shadow.ShadowComparator;
+import com.lab.pricing.persistence.PricingEngineClient;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.Job;
@@ -20,6 +27,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -45,6 +53,20 @@ class PriceReconciliationBatchIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    private PricingEngineClient pricingEngineClient;
+
+    @BeforeEach
+    void configurePricingEngineStub() {
+        when(pricingEngineClient.compareBreakdowns(any(), any(), anyList()))
+                .thenAnswer(invocation -> {
+                    PriceBreakdown legacy = invocation.getArgument(0);
+                    PriceBreakdown next = invocation.getArgument(1);
+                    List<String> anomalies = invocation.getArgument(2);
+                    return new ShadowComparator().compareBreakdowns(legacy, next, anomalies);
+                });
+    }
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {

@@ -3,7 +3,6 @@ import com.github.spotbugs.snom.Effort
 
 plugins {
     id 'java'
-    id 'application'
     id 'org.springframework.boot' version '4.2.1'
     id 'jacoco'
     id 'checkstyle'
@@ -102,10 +101,6 @@ subprojects {
     }
 }
 
-application {
-    mainClass = 'com.lab.pricing.PricingShadowLabApplication'
-}
-
 springBoot {
     mainClass = 'com.lab.pricing.persistence.PricingPersistenceApplication'
 }
@@ -123,7 +118,7 @@ dependencyLocking {
 }
 
 dependencies {
-    implementation project(':pricing-core')
+    implementation project(':pricing-contracts')
     implementation project(':workflow-core')
     implementation platform('org.springframework.boot:spring-boot-dependencies:4.2.1')
     testImplementation platform('org.springframework.boot:spring-boot-dependencies:4.2.1')
@@ -153,6 +148,7 @@ dependencies {
     testImplementation 'io.karatelabs:karate-junit5:1.5.2'
     testImplementation 'org.springframework.kafka:spring-kafka-test'
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
+    testImplementation project(':pricing-core')
     annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
     testImplementation platform('org.testcontainers:testcontainers-bom:1.21.3')
     testImplementation 'org.testcontainers:junit-jupiter'
@@ -178,10 +174,15 @@ tasks.named('jacocoTestReport') {
 }
 
 tasks.named('check') {
+    dependsOn(':pricing-contracts:check')
     dependsOn(':pricing-core:check')
     dependsOn(':workflow-core:check')
+    dependsOn(':pricing-engine-service:check')
 }
 
 tasks.named('clean') {
+    dependsOn(':pricing-contracts:clean')
     dependsOn(':pricing-core:clean')
+    dependsOn(':pricing-engine-service:clean')
+    dependsOn(':workflow-core:clean')
 }

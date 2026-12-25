@@ -2,6 +2,7 @@ package com.lab.pricing.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.lab.pricing.api.PricingCalculationResult;
 import com.lab.pricing.core.model.Bucket;
 import com.lab.pricing.core.model.FxQuote;
 import com.lab.pricing.core.model.Money;
@@ -33,7 +34,9 @@ class PriceCalculationMapperTest {
         NewPricingService.PricingResult result = new NewPricingService().price(order);
         PriceCalculationMapper mapper = Mappers.getMapper(PriceCalculationMapper.class);
 
-        PriceCalculationEntity entity = mapper.toEntity(result);
+        PriceCalculationEntity entity =
+                mapper.toEntity(
+                        new PricingCalculationResult(result.breakdown(), result.auditRecord()));
 
         assertEquals("EUR", entity.getSourceCurrency());
         assertEquals("PLN", entity.getTargetCurrency());

@@ -1,6 +1,6 @@
 # ADR 0011: Keep a Modular Monolith With a Pure Pricing Core
 
-- Status: Accepted
+- Status: Superseded for pricing execution by [ADR 0023](0023-pricing-engine-service.md)
 - Date: 2026-12-20
 
 ## Context

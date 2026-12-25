@@ -1,4 +1,4 @@
-package com.lab.pricing.core.migration;
+package com.lab.pricing.workflow.routing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -82,6 +82,30 @@ class PricingMigrationRouterTest {
         assertThrows(IllegalArgumentException.class, () -> config(PricingMode.CANARY, 101));
         assertThrows(IllegalArgumentException.class, () -> router.route("", Bucket.TOURS));
         assertThrows(NullPointerException.class, () -> router.route(null, Bucket.TOURS));
+    }
+
+    @Test
+    void rejectsNullRoutingValues() {
+        PricingMigrationRouter router = new PricingMigrationRouter();
+        PricingMigrationRouter.BucketConfiguration configuration =
+                config(PricingMode.LEGACY_ONLY, 0);
+
+        assertThrows(
+                NullPointerException.class,
+                () -> new PricingMigrationRouter.BucketConfiguration(null, 0));
+        assertThrows(
+                NullPointerException.class,
+                () -> new PricingMigrationRouter.RouteDecision(null, PricingRoute.LEGACY, false));
+        assertThrows(
+                NullPointerException.class,
+                () -> new PricingMigrationRouter.RouteDecision(PricingMode.LEGACY_ONLY, null,
+                        false));
+        assertThrows(NullPointerException.class, () -> router.configure(null, configuration));
+        assertThrows(NullPointerException.class, () -> router.configure(Bucket.TOURS, null));
+        assertThrows(NullPointerException.class, () -> router.route("order-1", null));
+        assertThrows(
+                NullPointerException.class,
+                () -> router.route("order-1", Bucket.TOURS, null, false));
     }
 
     private static String canaryOrderId(boolean included, int percentage) {

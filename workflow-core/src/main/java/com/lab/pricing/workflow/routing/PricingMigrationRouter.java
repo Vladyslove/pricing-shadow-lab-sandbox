@@ -1,4 +1,4 @@
-package com.lab.pricing.core.migration;
+package com.lab.pricing.workflow.routing;
 
 import com.lab.pricing.core.model.Bucket;
 import java.util.Objects;

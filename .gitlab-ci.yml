@@ -46,3 +46,6 @@ container:
   script:
     - docker info
     - docker build --tag "$CI_PROJECT_NAME:$CI_COMMIT_SHA" .
+    - >
+      docker build -f Dockerfile.pricing-engine
+      -t "$CI_PROJECT_NAME-pricing-engine:$CI_COMMIT_SHA" .

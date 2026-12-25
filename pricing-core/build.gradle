@@ -1,4 +1,12 @@
+apply plugin: 'application'
+
+application {
+    mainClass = 'com.lab.pricing.PricingShadowLabApplication'
+}
+
 dependencies {
+    implementation project(':pricing-contracts')
+    testImplementation project(':workflow-core')
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
 }
@@ -20,7 +28,6 @@ tasks.named('jacocoTestCoverageVerification') {
         include 'com/lab/pricing/core/pricing/LegacyInventoryPricer*.class'
         include 'com/lab/pricing/core/pricing/NewPricingService*.class'
         include 'com/lab/pricing/core/pricing/DiscountAllocator*.class'
-        include 'com/lab/pricing/core/migration/PricingMigrationRouter*.class'
         include 'com/lab/pricing/core/shadow/ShadowComparator*.class'
         include 'com/lab/pricing/core/shadow/ShadowBatchRunner*.class'
         include 'com/lab/pricing/core/shadow/AsyncShadowExecutor*.class'
