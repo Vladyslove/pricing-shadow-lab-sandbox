@@ -412,6 +412,18 @@ locals {
           StringEquals = {
             "aws:RequestedRegion"      = var.aws_region
             "aws:RequestTag/ManagedBy" = "Terraform"
+            "ec2:CreateAction" = [
+              "CreateVpc",
+              "CreateSubnet",
+              "CreateRouteTable",
+              "CreateInternetGateway"
+            ]
+          }
+          "ForAllValues:StringEquals" = {
+            "aws:TagKeys" = [
+              "ManagedBy",
+              "Purpose"
+            ]
           }
         }
       },
