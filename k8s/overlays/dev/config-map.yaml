@@ -4,6 +4,6 @@ metadata:
   name: pricing-shadow-lab-config
 data:
   SPRING_PROFILES_ACTIVE: dev
-  PRICING_DB_URL: jdbc:postgresql://pricing-dev.cluster.example.eu-central-1.rds.amazonaws.com:5432/pricing?sslmode=require
+  PRICING_DB_URL: jdbc:postgresql://pricing-postgres:5432/pricing
   OTEL_METRICS_ENABLED: "false"
   OTEL_TRACING_ENABLED: "false"

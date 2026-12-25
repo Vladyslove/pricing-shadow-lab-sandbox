@@ -3,11 +3,14 @@ kind: Kustomization
 namespace: pricing-stage
 resources:
   - ../../base/application
+  - ../../base/postgres
   - namespace.yaml
-  - external-secret.yaml
 patches:
   - path: config-map.yaml
+replicas:
+  - name: pricing-shadow-lab
+    count: 1
 images:
   - name: pricing-shadow-lab
-    newName: 123456789012.dkr.ecr.eu-central-1.amazonaws.com/pricing-lab/pricing-shadow-lab
-    newTag: sha-1111111111111111111111111111111111111111
+    newName: 780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab
+    newTag: sha-67b4542d8533005e5b9483f2dded2d81b3fc3b17

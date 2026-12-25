@@ -69,6 +69,7 @@ class GitOpsPromotionManifestTest {
         assertTrue(stageResources.contains("../../base/postgres"));
         assertFalse(devResources.contains("external-secret.yaml"));
         assertFalse(stageResources.contains("external-secret.yaml"));
+        assertFalse(postgresVolume.containsKey("emptyDir"));
         assertEquals(1, asMap(((List<?>) devOverlay.get("replicas")).getFirst()).get("count"));
         assertEquals(1, asMap(((List<?>) stageOverlay.get("replicas")).getFirst()).get("count"));
         assertEquals("pricing-postgres-data", claimRef.get("claimName"));
@@ -94,6 +95,7 @@ class GitOpsPromotionManifestTest {
         assertEquals("k8s/overlays/dev", devSource.get("path"));
         assertEquals("k8s/overlays/stage", stageSource.get("path"));
         assertEquals("k8s/cluster", clusterSource.get("path"));
+        assertEquals("main", clusterSource.get("targetRevision"));
         assertEquals(
                 "https://github.com/Vladyslove/pricing-shadow-lab-sandbox.git",
                 asMap(clusterSource).get("repoURL"));
