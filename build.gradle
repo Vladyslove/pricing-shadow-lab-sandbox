@@ -110,6 +110,10 @@ springBoot {
     mainClass = 'com.lab.pricing.persistence.PricingPersistenceApplication'
 }
 
+tasks.named('bootJar') {
+    mainClass = 'com.lab.pricing.persistence.PricingPersistenceApplication'
+}
+
 repositories {
     mavenCentral()
 }
@@ -157,6 +161,7 @@ dependencies {
 }
 
 tasks.named('test') {
+    dependsOn(tasks.named('bootJar'))
     useJUnitPlatform()
     finalizedBy(tasks.named('jacocoTestReport'))
 }
