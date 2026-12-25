@@ -30,8 +30,8 @@ The corrected BootJar was published from main merge commit
 
 ## Implementation commit
 
-- Commit: this implementation commit, `promote dev and stage to the corrected
-  immutable image`. Its SHA is recorded in Git history and the PR.
+- Commit `5d38d0190e3ff80df34bb88d8d7847729f5df451`:
+  `chore: promote corrected image to dev and stage`.
 - Updated both environment overlays to the published immutable image tag.
 - Focused promotion test passed, 29.54 s:
 
@@ -50,12 +50,27 @@ The corrected BootJar was published from main merge commit
   ```powershell
   .\gradlew.bat --no-daemon spotlessCheck checkstyleMain checkstyleTest --console=plain
   ```
-- CI and Argo rollout: pending.
+- The implementation commit's pre-commit Spotless and Checkstyle hook passed
+  in 36 s:
+
+  ```sh
+  sh ./gradlew --no-daemon spotlessCheck checkstyleMain checkstyleTest
+  ```
+- PR #30 merged as `3dc8aecfb1e73d21c30dd773a41471761ca3de68`. Its
+  `submit-gradle` dependency-submission check passed in 54 s; it did not run
+  the Java test suite.
 - SpotBugs and coverage verification were not run; this change only updates
   the expected image tag and two deployment manifests. The focused test run
   generated the JaCoCo report.
 
-## Rollout plan
+## Rollout result
 
-Dev is configured for automatic Argo CD sync. Stage requires an explicit sync
-after the corrected image is published and dev is healthy.
+Dev auto-synced and became Healthy before stage was explicitly synced at main
+revision `3dc8aecfb1e73d21c30dd773a41471761ca3de68`. The cluster, dev, and
+stage Argo Applications are all `Synced` and `Healthy`.
+
+Each environment has one ready application pod and one ready PostgreSQL pod.
+Both 5 GiB gp3 database PVCs are `Bound`. Dev and stage readiness endpoints
+returned `UP` through temporary local port-forwards in 4.61 s total.
+
+The app and Argo CD services are `ClusterIP`; they are not publicly exposed.
