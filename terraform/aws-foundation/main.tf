@@ -280,6 +280,35 @@ resource "aws_iam_role_policy_attachment" "eks_nodes_ecr" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
 
+resource "aws_iam_role" "eks_ebs_csi" {
+  count = var.enable_eks ? 1 : 0
+  name  = "${local.eks_cluster_name}-ebs-csi"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "pods.eks.amazonaws.com"
+      }
+      Action = [
+        "sts:AssumeRole",
+        "sts:TagSession"
+      ]
+    }]
+  })
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "EBS CSI driver for the EKS demo"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "eks_ebs_csi" {
+  count      = var.enable_eks ? 1 : 0
+  role       = aws_iam_role.eks_ebs_csi[0].name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+}
+
 resource "aws_kms_key" "eks_secrets" {
   count                   = var.enable_eks ? 1 : 0
   description             = "Envelope encryption for EKS Kubernetes secrets."
@@ -376,5 +405,34 @@ resource "aws_eks_node_group" "platform" {
     aws_iam_role_policy_attachment.eks_nodes_worker,
     aws_iam_role_policy_attachment.eks_nodes_cni,
     aws_iam_role_policy_attachment.eks_nodes_ecr
+  ]
+}
+
+resource "aws_eks_addon" "pod_identity_agent" {
+  count        = var.enable_eks ? 1 : 0
+  cluster_name = aws_eks_cluster.platform[0].name
+  addon_name   = "eks-pod-identity-agent"
+
+  resolve_conflicts_on_create = "OVERWRITE"
+
+  depends_on = [aws_eks_node_group.platform]
+}
+
+resource "aws_eks_addon" "ebs_csi" {
+  count        = var.enable_eks ? 1 : 0
+  cluster_name = aws_eks_cluster.platform[0].name
+  addon_name   = "aws-ebs-csi-driver"
+
+  pod_identity_association {
+    service_account = "ebs-csi-controller-sa"
+    role_arn        = aws_iam_role.eks_ebs_csi[0].arn
+  }
+
+  resolve_conflicts_on_create = "OVERWRITE"
+
+  depends_on = [
+    aws_eks_addon.pod_identity_agent,
+    aws_iam_role_policy_attachment.eks_ebs_csi,
+    aws_eks_node_group.platform
   ]
 }

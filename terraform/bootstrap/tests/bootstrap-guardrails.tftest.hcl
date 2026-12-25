@@ -152,7 +152,8 @@ run "plan_role_cannot_mutate_ecr" {
   assert {
     condition = (
       length(aws_iam_role_policy.terraform_plan.policy) < 10000 &&
-      length(aws_iam_role_policy.terraform_apply.policy) < 10000
+      length(aws_iam_role_policy.terraform_apply.policy) < 10000 &&
+      length(aws_iam_role_policy.terraform_apply_eks_addons.policy) < 10000
     )
     error_message = "Terraform role inline policies must stay below the IAM size limit."
   }
@@ -353,7 +354,9 @@ run "eks_storage_permissions_are_scoped" {
 
   assert {
     condition = anytrue([
-      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      for statement in jsondecode(
+        aws_iam_role_policy.terraform_apply_eks_addons.policy
+      ).Statement :
       statement.Sid == "ManageEKSAddons" &&
       contains(statement.Action, "eks:CreateAddon") &&
       contains(statement.Action, "eks:DeleteAddon") &&
@@ -369,7 +372,9 @@ run "eks_storage_permissions_are_scoped" {
 
   assert {
     condition = anytrue([
-      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      for statement in jsondecode(
+        aws_iam_role_policy.terraform_apply_eks_addons.policy
+      ).Statement :
       statement.Sid == "ManageEKSAddonPodIdentity" &&
       contains(statement.Action, "eks:CreatePodIdentityAssociation") &&
       contains(statement.Action, "eks:DeletePodIdentityAssociation") &&
@@ -383,7 +388,38 @@ run "eks_storage_permissions_are_scoped" {
 
   assert {
     condition = anytrue([
-      for statement in jsondecode(aws_iam_role_policy.terraform_apply.policy).Statement :
+      for statement in jsondecode(
+        aws_iam_role_policy.terraform_apply_eks_addons.policy
+      ).Statement :
+      statement.Sid == "CreateTaggedEKSAddonRole" &&
+      contains(statement.Action, "iam:CreateRole") &&
+      statement.Resource ==
+      "arn:aws:iam::123456789012:role/pricing-lab-platform-ebs-csi" &&
+      statement.Condition.StringEquals["aws:RequestTag/ManagedBy"] == "Terraform"
+    ])
+    error_message = "Only the tagged EBS CSI IAM role may be created by the addon policy."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(
+        aws_iam_role_policy.terraform_apply_eks_addons.policy
+      ).Statement :
+      statement.Sid == "AttachEBSCSIPolicy" &&
+      contains(statement.Action, "iam:AttachRolePolicy") &&
+      statement.Resource ==
+      "arn:aws:iam::123456789012:role/pricing-lab-platform-ebs-csi" &&
+      statement.Condition.ArnEquals["iam:PolicyARN"] ==
+      "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+    ])
+    error_message = "Only the EBS CSI managed policy may be attached to its role."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(
+        aws_iam_role_policy.terraform_apply_eks_addons.policy
+      ).Statement :
       statement.Sid == "PassEBSCSIRoleToPods" &&
       contains(statement.Action, "iam:PassRole") &&
       statement.Resource ==
@@ -392,6 +428,22 @@ run "eks_storage_permissions_are_scoped" {
       "pods.eks.amazonaws.com"
     ])
     error_message = "Only the EBS CSI role may be passed to EKS Pod Identity."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(aws_iam_role_policy.terraform_plan.policy).Statement :
+      statement.Sid == "ReadEksRolesAndKey" &&
+      contains(
+        statement.Resource,
+        "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+      ) &&
+      contains(
+        statement.Resource,
+        "arn:aws:iam::123456789012:role/pricing-lab-platform-ebs-csi"
+      )
+    ])
+    error_message = "The plan role must inspect the EBS CSI role and managed policy."
   }
 }
 

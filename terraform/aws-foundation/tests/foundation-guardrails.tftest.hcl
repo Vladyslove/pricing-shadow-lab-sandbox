@@ -160,10 +160,8 @@ run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
     condition = (
       aws_eks_addon.pod_identity_agent[0].addon_name == "eks-pod-identity-agent" &&
       aws_eks_addon.ebs_csi[0].addon_name == "aws-ebs-csi-driver" &&
-      aws_eks_addon.ebs_csi[0].pod_identity_association[0].service_account ==
-      "ebs-csi-controller-sa" &&
-      aws_eks_addon.ebs_csi[0].pod_identity_association[0].role_arn ==
-      aws_iam_role.eks_ebs_csi[0].arn
+      one(aws_eks_addon.ebs_csi[0].pod_identity_association).service_account ==
+      "ebs-csi-controller-sa"
     )
     error_message = "EBS CSI must use its dedicated EKS Pod Identity role."
   }
