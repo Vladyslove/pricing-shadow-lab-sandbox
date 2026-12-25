@@ -13,4 +13,4 @@ replicas:
 images:
   - name: pricing-shadow-lab
     newName: 780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab
-    newTag: sha-67b4542d8533005e5b9483f2dded2d81b3fc3b17
+    newTag: sha-7883a02a387e7663a9429e75fb04b60729184e5b
