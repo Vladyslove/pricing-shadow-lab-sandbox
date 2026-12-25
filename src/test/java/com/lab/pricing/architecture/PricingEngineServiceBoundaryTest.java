@@ -34,6 +34,17 @@ class PricingEngineServiceBoundaryTest {
     }
 
     @Test
+    void restClientConfigurationDoesNotRequireABootBuilderBean() throws IOException {
+        String configuration =
+                readRequired(
+                        "src/main/java/com/lab/pricing/persistence/"
+                                + "PricingEngineClientConfiguration.java");
+
+        assertTrue(configuration.contains("RestClient.builder()"));
+        assertFalse(configuration.contains("RestClient.Builder builder"));
+    }
+
+    @Test
     void engineExposesPriceAndShadowOperationsOverInternalHttp() throws IOException {
         String controller =
                 readRequired(
