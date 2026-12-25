@@ -45,6 +45,7 @@ Definitions describe this lab; they do not imply production experience.
 | `ESO` | External Secrets Operator; syncs external secret stores into Kubernetes Secrets. |
 | `FX` | Foreign Exchange; conversion between currencies using an exchange rate. |
 | `GB`, `GiB`, `MiB` | Gigabyte, gibibyte, and mebibyte; decimal and binary storage units. |
+| `GID` | Group Identifier; the numeric Unix group identity used by a process or container. |
 | `GraphQL` | Graph Query Language; the API query language served by Netflix DGS. |
 | `HTTP` | Hypertext Transfer Protocol. |
 | `HTTPS` | HTTP protected with Transport Layer Security. |
@@ -83,6 +84,7 @@ Definitions describe this lab; they do not imply production experience.
 | `S3` | Amazon Simple Storage Service; the Terraform state bucket uses S3. |
 | `SDL` | Schema Definition Language; the syntax used to define a GraphQL schema. |
 | `SDK` | Software Development Kit. |
+| `SHA-1` | Secure Hash Algorithm 1; Git commit IDs in this repository are 40 hex characters. |
 | `SHA-256` | Secure Hash Algorithm with a 256-bit digest; used for image digests. |
 | `SKU` | Stock Keeping Unit; identifies a product or product variant. |
 | `SLO` | Service Level Objective; a measurable reliability target. |
