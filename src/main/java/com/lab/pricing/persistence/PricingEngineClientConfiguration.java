@@ -12,11 +12,10 @@ public class PricingEngineClientConfiguration {
 
     @Bean
     public RestClient pricingEngineRestClient(
-            RestClient.Builder builder,
             @Value("${pricing.engine.base-url:http://pricing-engine:8081}") String baseUrl) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(2));
         requestFactory.setReadTimeout(Duration.ofSeconds(3));
-        return builder.baseUrl(baseUrl).requestFactory(requestFactory).build();
+        return RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory).build();
     }
 }
