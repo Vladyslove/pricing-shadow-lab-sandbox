@@ -1,2 +1,3 @@
 rootProject.name = 'pricing-shadow-lab'
 include 'pricing-core'
+include 'workflow-core'

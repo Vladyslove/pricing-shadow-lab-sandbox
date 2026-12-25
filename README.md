@@ -1,11 +1,12 @@
-# Pricing Shadow Lab
+# Integration Reliability Lab
 
-A Java 21 / Spring Boot learning project for exploring reliable changes to
-pricing logic: exact decimal calculations, legacy-behavior characterization,
-shadow comparison, runtime routing, and gradual delivery.
+A Java 21 / Spring Boot engineering lab for reliable modular backend and
+integration systems. It explores tenant-scoped workflows, idempotency, bounded
+retries, event delivery, observability, and controlled cloud delivery. Pricing
+migration remains one example domain, not the platform's identity.
 
-This is a personal pet project. It is not a production pricing service, is not
-connected to real customers or transactions, and does not claim production
+This is a personal learning project, not a production service. It is not
+connected to real customers or transactions and does not claim production
 migration experience. It contains no customer-specific source documents and is
 not affiliated with any company, sports team, or marketplace.
 
@@ -20,6 +21,9 @@ playful placeholder labels. This project is not affiliated with either team.
 
 - A pure-Java `pricing-core` Gradle subproject for money, pricing, migration,
   shadow comparison, and FX concerns.
+- A framework-independent `workflow-core` for tenant-scoped workflow identity,
+  guarded state transitions, bounded attempts, jittered backoff, and
+  dead-letter outcomes. Persistence and queue adapters are future work.
 - Explicit decimal rounding, currency handling, tax modes, discounts, FX quotes,
   audit records, and deterministic shadow comparisons.
 - A Spring Boot application with REST/OpenAPI, GraphQL, PostgreSQL/Flyway,
@@ -35,15 +39,16 @@ playful placeholder labels. This project is not affiliated with either team.
 
 ```text
 REST / GraphQL / PostgreSQL / Kafka / Batch adapters
-                         |
-                         v
-                    pricing-core
+                |                       |
+                v                       v
+          pricing-core            workflow-core
 ```
 
 The root Gradle project is the Spring Boot application. `pricing-core` contains
-framework-independent pricing and shadow logic. The repository currently
-targets one deployable application; Kubernetes and cloud manifests are
-learning examples, not evidence of a verified production deployment.
+framework-independent pricing and shadow logic; `workflow-core` contains
+framework-independent asynchronous workflow rules. The repository targets one
+deployable modular monolith; Kubernetes and cloud manifests are learning
+examples, not evidence of a verified production deployment.
 
 See [`docs/architecture.md`](docs/architecture.md),
 [`docs/roadmap.md`](docs/roadmap.md),
@@ -52,7 +57,9 @@ See [`docs/architecture.md`](docs/architecture.md),
 The curated implementation history and measured checks are tracked in
 [`docs/verification-log.md`](docs/verification-log.md).
 The staged non-production cloud plan is documented in
-[`docs/cloud-deployment-plan.md`](docs/cloud-deployment-plan.md).
+[`docs/cloud-deployment-plan.md`](docs/cloud-deployment-plan.md), and the
+domain-neutral evolution direction is in
+[`docs/platform-evolution.md`](docs/platform-evolution.md).
 
 ## Build and Tests
 

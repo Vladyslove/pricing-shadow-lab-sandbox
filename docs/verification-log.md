@@ -808,3 +808,60 @@ dates.
   local and has not been applied; wait for PR merge, then verify it is current.
 - GitHub CI for this follow-up PR is pending. The failed main workflow run
   `51140044560` never reached Terraform plan, and its Apply job was skipped.
+
+## ADR 0021 — Transport-Neutral Workflow Core
+
+### Tests-first commit
+
+- Commit: `1382fde test: define tenant-scoped workflow execution behavior`.
+- Expected-red command:
+  `.\gradlew.bat --no-daemon clean :test --tests com.lab.platform.workflow.WorkflowExecutionTest`
+  — **FAILED, 54.144s**; all five cases failed because the workflow aggregate
+  and backoff model do not exist yet (`ClassNotFoundException`).
+- The tests-only commit initially had a Spotless formatting failure; after
+  `.\gradlew.bat --no-daemon spotlessApply`, the pre-commit Spotless and
+  Checkstyle hook passed (**BUILD SUCCESSFUL, 45s**, Gradle-reported).
+
+### Implementation commit
+
+- Commit: `de209a9 feat: add transport-neutral workflow lifecycle core`.
+- Added the pure-Java `workflow-core` subproject and immutable tenant-scoped
+  execution state machine with bounded attempts, full-jitter exponential
+  backoff, sanitized failure codes, retry timing, and dead-letter transition.
+  Added a 90.01% line/branch JaCoCo gate, architecture/roadmap docs, ADR 0021,
+  and the vendor-neutral observability ADR 0022 and pricing comparison.
+- Moved the initial reflection-based red contract tests into the new Gradle
+  subproject with compile-time typed tests. Added coverage for every workflow
+  status invariant, input bounds, retry deadlines, jitter, and tenant-scoped
+  identity.
+- `.\gradlew.bat --no-daemon clean :workflow-core:test` —
+  **BUILD SUCCESSFUL, 25.179s**; initial typed transition tests passed.
+- `.\gradlew.bat --no-daemon spotlessApply :workflow-core:check --profile` —
+  **BUILD SUCCESSFUL, 49.633s** after adding invariant and boundary cases.
+  Final JaCoCo: **99% lines, 94% branches**; the 90% line/branch gate passed.
+- `.\gradlew.bat --no-daemon clean :test --tests com.lab.pricing.architecture.PricingCoreModuleBoundaryTest --tests com.lab.pricing.architecture.GitOpsPromotionManifestTest --tests com.lab.pricing.architecture.TerraformGithubActionsWorkflowTest`
+  — **BUILD SUCCESSFUL, 2m 32.660s**; existing architecture, GitOps, and
+  Terraform workflow contracts passed with the new module included.
+- `.\gradlew.bat --no-daemon check -x :test --profile` —
+  **BUILD SUCCESSFUL, 3m 1.062s**. Root Checkstyle, Spotless, SpotBugs,
+  pricing-core tests and coverage, workflow-core tests and coverage all passed.
+  Root tests were excluded because the selected root tests ran separately.
+- `git hook run pre-commit` — **BUILD SUCCESSFUL, 26.706s**; Spotless and
+  Checkstyle passed across root and both pure-Java modules.
+- `terraform fmt -check -recursive terraform` — **PASS, 0.277s**.
+- The feature has not been pushed. The AWS Apply deployment `51170459935`
+  remains waiting for manual approval; no app/runtime resources were applied.
+- GitHub CI for this branch was not run because the feature is local-only.
+- `git commit -m "feat: add transport-neutral workflow lifecycle core" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"`
+  — **COMMIT SUCCESSFUL, 26.578s total including the local pre-commit hook**.
+
+## ADR 0022 — Vendor-Neutral Observability
+
+- Added a sourced comparison of Grafana Cloud Free, New Relic Free, Datadog,
+  Amazon Managed Grafana, and CloudWatch in
+  `docs/platform-evolution.md`. Detailed account-budget and deployment notes
+  remain only in the ignored local guide.
+- Pricing research is informational and regional/account eligibility varies;
+  no vendor account was connected and no telemetry was sent.
+- Root quality gates passed as recorded above. Cloud deployment and workflow run
+  #51170459935 Apply remain untouched; the user requested no push.

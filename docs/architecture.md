@@ -2,17 +2,21 @@
 
 ## Runtime Shape
 
-The repository is a modular monolith with one Spring Boot deployable and a
-separate pure-Java Gradle subproject:
+The repository is a modular monolith with one Spring Boot deployable and
+separate pure-Java Gradle subprojects:
 
 - `pricing-core`: pricing models, rounding, calculations, migration routing,
   FX cache, and shadow comparison.
+- `workflow-core`: tenant-scoped asynchronous execution state, attempt bounds,
+  retry scheduling, and terminal outcomes.
 - Root application adapters: REST/OpenAPI, GraphQL, PostgreSQL persistence,
   Kafka/Avro, and Spring Batch.
 
-Infrastructure adapters depend on `pricing-core`; the core does not depend on
-Spring, persistence, Kafka, or batch frameworks. ArchUnit tests enforce the
-package boundaries and prevent cycles.
+Application adapters depend on the pure domain modules; the cores do not
+depend on Spring, persistence, Kafka, or batch frameworks. The workflow module
+is a domain foundation and is not yet connected to a persistence store, API,
+or queue. ArchUnit tests enforce the pricing-core package boundaries and
+prevent cycles.
 
 ## Price Calculation Path
 
@@ -53,8 +57,13 @@ planned follow-up work; they are not yet implemented.
 The application exposes health, metrics, and Prometheus endpoints through
 Actuator. Routing creates a Micrometer Observation with a bounded `bucket` tag;
 order identifiers are not metric labels. OTLP tracing is configurable, and
-Datadog Agent configuration is optional.
+Datadog Agent configuration is optional. Workflow telemetry should use bounded
+status/operation labels; tenant IDs, idempotency keys, execution IDs, URLs, and
+free-form failure text must not become metric dimensions.
 
 GitLab CI runs Gradle verification and builds the container image. Kubernetes
 manifests, Terraform, and the Datadog Agent file are learning assets and have
 not all been applied to live cloud infrastructure.
+
+See [`platform-evolution.md`](platform-evolution.md) for the domain-neutral
+workflow direction, telemetry comparison, and staged cloud roadmap.

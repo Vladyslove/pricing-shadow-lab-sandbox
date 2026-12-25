@@ -7,6 +7,11 @@ does not claim a live AWS deployment or production operating experience. The
 repository contains examples and test coverage; cloud provisioning is an
 explicit, operator-controlled activity.
 
+The current cloud effort is not tied to a client, interview, or pricing
+marketplace. Pricing is one domain example; the cloud exercises can deploy
+different integration/workflow workloads without changing the AWS delivery
+foundation.
+
 The plan is designed to demonstrate:
 
 - Publishing immutable application images to private Amazon ECR from GitHub
@@ -41,7 +46,8 @@ The plan is designed to demonstrate:
   Serverless v2 minimum capacity is 0.5 ACU; review this setting and regional
   pricing before considering a deployment.
 - The application requires PostgreSQL. Kafka ingestion and OTLP export are
-  disabled by default.
+  disabled by default. `workflow-core` is a framework-independent lifecycle
+  model and does not yet have a persisted API or worker.
 - The `dev` and `stage` Kustomize overlays and Argo CD Application examples are
   declarative manifests. Their presence does not mean they have been applied
   to a live cluster.
@@ -177,12 +183,14 @@ Before enabling publishing:
 4. Run the workflow from the approved branch and verify the image digest and
    commit-SHA tag in ECR.
 
-### 3. Kubernetes runtime and database
+### 3. Choose the smallest runtime for the exercise
 
-The target GitOps exercise uses EKS because it demonstrates Kubernetes and
-Argo CD. Before provisioning, extend the current foundation plan to cover
-worker capacity, cluster networking, ingress, and required access controls.
-The current Terraform module alone is not a runnable application platform.
+For routine API/workflow experiments, start with local containers. Use ECS
+Fargate or App Runner when the goal is only to expose a small service endpoint.
+Choose EKS only for an explicit Kubernetes/Argo CD exercise. Before provisioning
+EKS, extend the current foundation plan to cover worker capacity, cluster
+networking, ingress, and required access controls. The current Terraform module
+alone is not a runnable application platform.
 
 Decide how the application will reach PostgreSQL before deploying it. The
 existing Aurora module requires existing private networking and has a
@@ -192,6 +200,10 @@ logs, and data transfer. Do not expose a database publicly for convenience.
 
 App Runner can be evaluated as a simpler alternative when the objective is only
 to obtain an application URL. It does not replace the EKS/Argo CD exercise.
+For queue-driven exercises, compare SQS for independent work delivery, DynamoDB
+for a low-operations key/value or idempotency store, and SNS for fan-out. Add
+only the resource the workload needs; these services do not require a separate
+microservice.
 
 ### 4. Argo CD and GitOps promotion
 
@@ -208,18 +220,23 @@ provider and cluster identity before applying the overlays. Confirm that
 health probes, resource requests, and readiness behavior match the runtime
 configuration.
 
-### 5. Datadog telemetry
+### 5. Vendor-neutral observability
 
-Use a Datadog account and site selected for the exercise. Review trial terms,
-enabled products, ingestion and retention settings, and billing before sending
-telemetry.
+Keep application instrumentation on Micrometer and OpenTelemetry. Select the
+backend per exercise rather than coupling domain code to one SaaS product.
 
-Start with a small volume of OTLP traces and metrics. Keep exporters disabled
-until endpoints and secrets are configured explicitly. Do not enable log
-forwarding by default; avoid high-cardinality metric attributes and review
-Datadog Usage after the initial test. Store API keys only in an approved local
+Grafana Cloud Free is the recommended first hosted dashboard/OTLP exercise;
+New Relic Free is a valid comparison. Datadog remains an optional product
+comparison, not the default deployment. Review current quotas, retention,
+account eligibility, and billing before exporting telemetry.
+
+Start with a small volume of traces and metrics. Keep exporters disabled until
+endpoints and secrets are configured explicitly. Do not enable log forwarding
+by default; avoid high-cardinality tenant/workflow identifiers and review
+provider usage after the initial test. Store API keys only in an approved local
 secret store or AWS Secrets Manager, never in source control, container images,
-or workflow files.
+or workflow files. CloudWatch remains useful for AWS-native infrastructure
+signals; set log retention deliberately.
 
 ### 6. Cost and operational controls
 
@@ -259,6 +276,10 @@ The exercise is complete when the selected immutable image is reconciled by
 Argo CD, application health and database connectivity are verified, optional
 telemetry is visible within approved account settings, and disposable
 infrastructure has been removed or its ongoing cost explicitly accepted.
+
+For the current platform direction, workflow roadmap, observability comparison,
+and region-sensitive cost caveats, see
+[`platform-evolution.md`](platform-evolution.md).
 
 ## References
 
