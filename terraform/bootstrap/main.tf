@@ -47,6 +47,30 @@ locals {
     local.account_id,
     local.eks_cluster_name
   )
+  eks_addon_arns = [
+    format(
+      "arn:aws:eks:%s:%s:addon/%s/aws-ebs-csi-driver/*",
+      var.aws_region,
+      local.account_id,
+      local.eks_cluster_name
+    ),
+    format(
+      "arn:aws:eks:%s:%s:addon/%s/eks-pod-identity-agent/*",
+      var.aws_region,
+      local.account_id,
+      local.eks_cluster_name
+    )
+  ]
+  eks_pod_identity_association_arn = format(
+    "arn:aws:eks:%s:%s:podidentityassociation/%s/*",
+    var.aws_region,
+    local.account_id,
+    local.eks_cluster_name
+  )
+  eks_ebs_csi_role_arn = "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-ebs-csi"
+  eks_ebs_csi_policy_arn = (
+    "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+  )
   eks_role_arns = [
     "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-cluster",
     "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-nodes"
@@ -150,12 +174,16 @@ locals {
           "ec2:DescribeVpcAttribute",
           "ec2:DescribeVpcs",
           "eks:DescribeAccessEntry",
+          "eks:DescribeAddon",
+          "eks:DescribePodIdentityAssociation",
           "eks:DescribeCluster",
           "eks:DescribeNodegroup",
           "eks:ListAccessEntries",
+          "eks:ListAddons",
           "eks:ListAssociatedAccessPolicies",
           "eks:ListClusters",
           "eks:ListNodegroups",
+          "eks:ListPodIdentityAssociations",
           "eks:ListTagsForResource"
         ]
         Resource = "*"
@@ -178,6 +206,10 @@ locals {
         Resource = concat(
           local.eks_role_arns,
           local.eks_managed_policy_arns,
+          [
+            local.eks_ebs_csi_role_arn,
+            local.eks_ebs_csi_policy_arn
+          ],
           ["arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"]
         )
       },
@@ -720,4 +752,92 @@ resource "aws_iam_role_policy" "terraform_apply" {
   name   = "${var.name_prefix}-github-terraform-apply"
   role   = aws_iam_role.terraform_apply.id
   policy = local.terraform_apply_policy
+}
+
+resource "aws_iam_role_policy" "terraform_apply_eks_addons" {
+  name = "${var.name_prefix}-github-terraform-apply-eks-addons"
+  role = aws_iam_role.terraform_apply.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ManageEKSAddons"
+        Effect = "Allow"
+        Action = [
+          "eks:CreateAddon",
+          "eks:DeleteAddon",
+          "eks:DescribeAddon",
+          "eks:UpdateAddon"
+        ]
+        Resource = concat(
+          [local.eks_cluster_arn],
+          local.eks_addon_arns
+        )
+      },
+      {
+        Sid    = "ManageEKSAddonPodIdentity"
+        Effect = "Allow"
+        Action = [
+          "eks:CreatePodIdentityAssociation",
+          "eks:DeletePodIdentityAssociation",
+          "eks:DescribePodIdentityAssociation",
+          "eks:ListPodIdentityAssociations"
+        ]
+        Resource = [
+          local.eks_cluster_arn,
+          local.eks_pod_identity_association_arn
+        ]
+      },
+      {
+        Sid      = "CreateTaggedEKSAddonRole"
+        Effect   = "Allow"
+        Action   = ["iam:CreateRole"]
+        Resource = local.eks_ebs_csi_role_arn
+        Condition = {
+          StringEquals = {
+            "aws:RequestTag/ManagedBy" = "Terraform"
+          }
+        }
+      },
+      {
+        Sid    = "ManageEKSAddonRole"
+        Effect = "Allow"
+        Action = [
+          "iam:DeleteRole",
+          "iam:GetRole",
+          "iam:ListAttachedRolePolicies",
+          "iam:ListRolePolicies",
+          "iam:TagRole",
+          "iam:UntagRole",
+          "iam:UpdateAssumeRolePolicy"
+        ]
+        Resource = local.eks_ebs_csi_role_arn
+      },
+      {
+        Sid    = "AttachEBSCSIPolicy"
+        Effect = "Allow"
+        Action = [
+          "iam:AttachRolePolicy",
+          "iam:DetachRolePolicy"
+        ]
+        Resource = local.eks_ebs_csi_role_arn
+        Condition = {
+          ArnEquals = {
+            "iam:PolicyARN" = local.eks_ebs_csi_policy_arn
+          }
+        }
+      },
+      {
+        Sid      = "PassEBSCSIRoleToPods"
+        Effect   = "Allow"
+        Action   = ["iam:PassRole"]
+        Resource = local.eks_ebs_csi_role_arn
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = "pods.eks.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
 }

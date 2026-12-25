@@ -196,10 +196,11 @@ exercise, dispatch with `enable_eks=false` and `allow_eks_destroy=true`; inspect
 the deletion plan before approving it.
 
 The current plan/apply workflow still targets `terraform/aws-foundation`.
-The EKS phase provides one fixed-size node group, but does not install Argo CD,
-EBS CSI, PostgreSQL, ingress, or application workloads. Those are later phases.
-`dev` and `stage` are namespaces in one cluster, so the control-plane charge is
-paid once. Self-managed Argo CD avoids separate EKS Capabilities charges.
+The EKS phase provides one fixed-size node group and the EBS CSI and EKS Pod
+Identity managed add-ons. It does not install Argo CD, PostgreSQL, ingress, or
+application workloads. Those are later phases. `dev` and `stage` are namespaces
+in one cluster, so the control-plane charge is paid once. Self-managed Argo CD
+avoids separate EKS Capabilities charges.
 
 ## Delivery sequence
 
