@@ -36,12 +36,17 @@ The plan is designed to demonstrate:
   provider, and separate plan/apply roles. Its first apply requires an existing
   operator AWS session; GitHub cannot create the OIDC trust it needs to
   authenticate itself.
-- `terraform/aws-foundation` defines a private ECR repository and an optional,
-  main-branch-scoped GitHub Actions role. The role is disabled by default and
-  expects the account-level GitHub OIDC provider created by the bootstrap.
-  The foundation state uses an S3 backend with native lock files.
-- The optional EKS resource creates a private Kubernetes control plane only.
-  It does not create worker nodes, an ingress path, or a VPC.
+- `terraform/aws-foundation` defines private ECR, the main-branch-scoped image
+  publisher role, and an optional short-lived EKS demo runtime. When enabled,
+  the EKS option creates a dedicated VPC, two public subnets, an
+  IP-allowlisted cluster endpoint, and one bounded x86 node group without NAT
+  or a public application load balancer. EKS remains disabled by default.
+- EKS admin access requires an IAM role ARN and the operator's public IPv4
+  `/32` as repository variables. The application stays private and is accessed
+  with `kubectl port-forward`.
+- The foundation state uses the S3 backend with native lock files. Its
+  Terraform Plan/Apply roles need a one-time permission update through the
+  local bootstrap state before they can manage VPC and EKS resources.
 - `terraform/aurora` expects an existing VPC and private subnets. Its current
   Serverless v2 minimum capacity is 0.5 ACU; review this setting and regional
   pricing before considering a deployment.
@@ -51,6 +56,10 @@ The plan is designed to demonstrate:
 - The `dev` and `stage` Kustomize overlays and Argo CD Application examples are
   declarative manifests. Their presence does not mean they have been applied
   to a live cluster.
+- The selected demo topology is one EKS cluster with `dev` and `stage`
+  namespaces, no public application load balancer, self-managed Argo CD, and
+  one PostgreSQL StatefulSet/PVC per namespace. The current application is
+  deployed first; extracting a workflow worker is a later phase.
 
 ## Terraform Plan and Apply in GitHub Actions
 
@@ -65,6 +74,9 @@ deployment:
   available in the job log and a one-day artifact. Terraform plan files may
   contain sensitive state values; keep artifact access limited to repository
   collaborators and do not download or share them unnecessarily.
+- Select `enable_eks=true` only for the short-lived demo. To tear it down,
+  select `enable_eks=false` and explicitly set `allow_eks_destroy=true`; the
+  workflow rejects an EKS deletion plan unless that confirmation is selected.
 - The apply job is protected by the `aws-terraform-apply` GitHub Environment.
   Configure that environment with `main` as its allowed branch and yourself as
   the required reviewer before dispatching the workflow. Review the plan, then
@@ -73,7 +85,8 @@ deployment:
 - The bootstrap plan/apply roles trust only their matching GitHub Environments.
   The plan role can read the foundation resources and write only the S3 state
   lock. The apply role can change the ECR foundation and its image-publishing
-  role. EKS and Aurora are outside this first permission scope.
+  role. EKS/VPC permissions are added as a reviewed extension; Aurora remains
+  outside the current permission scope.
 
 ### One-time bootstrap and state migration
 
@@ -135,6 +148,8 @@ foundation outputs:
 | `AWS_GITHUB_REPOSITORY_ID` | GitHub repository ID returned by the repository API |
 | `AWS_ECR_PUSH_ROLE_ARN` | Foundation output `github_actions_role_arn` |
 | `ECR_REPOSITORY` | Foundation output `ecr_repository_url` |
+| `AWS_EKS_ADMIN_CIDR` | The operator's current public IPv4 address with `/32` |
+| `AWS_EKS_ADMIN_ROLE_ARN` | Existing IAM role ARN, not an STS assumed-role session ARN |
 
 GitHub repositories created after July 15, 2026 use immutable owner/repository
 IDs in OIDC `sub` claims. The bootstrap and publisher role trust policies use
@@ -148,9 +163,43 @@ apply job. After bootstrap and state migration, run **Actions → Terraform
 validate, plan, and apply → Run workflow → main**. Review the resource action
 table and full plan first; the apply job then pauses at the environment gate.
 
-The plan/apply workflow currently targets only `terraform/aws-foundation`.
-Adding Aurora, EKS, networking, or other services requires a reviewed extension
-of the role policies and cost controls before those modules are included.
+Before enabling EKS, update the local bootstrap state with a reviewed plan so
+the GitHub Plan role can inspect EC2/EKS and the Apply role can manage only the
+named EKS demo resources. The GitHub Apply role cannot expand its own policy.
+Use the `pricing-lab` AWS profile after re-authentication:
+
+```powershell
+$env:AWS_PROFILE = "pricing-lab"
+$env:AWS_REGION = "eu-north-1"
+aws login --region $env:AWS_REGION --profile $env:AWS_PROFILE
+$expectedAccountId = Read-Host "Expected AWS Account ID from project settings"
+$githubRepository = "Vladyslove/pricing-shadow-lab-sandbox"
+$githubIdentity = gh api --hostname github.com "repos/$githubRepository" `
+  --jq '{id, owner_id: .owner.id}' | ConvertFrom-Json
+terraform -chdir=terraform/bootstrap init -reconfigure -backend=false -input=false
+terraform -chdir=terraform/bootstrap test
+terraform -chdir=terraform/bootstrap plan `
+  -var="aws_region=$env:AWS_REGION" `
+  -var="expected_account_id=$expectedAccountId" `
+  -var="github_repository_id=$($githubIdentity.id)" `
+  -var="github_repository_owner_id=$($githubIdentity.owner_id)" `
+  -out=.terraform/eks-roles.tfplan
+terraform -chdir=terraform/bootstrap show -no-color .terraform/eks-roles.tfplan
+terraform -chdir=terraform/bootstrap apply -input=false .terraform/eks-roles.tfplan
+```
+
+Only apply after confirming the plan changes the existing Terraform role
+policies as intended. Then set the two EKS admin repository variables, dispatch
+the workflow with `enable_eks=true`, and review the EKS/VPC resource plan.
+Keep `allow_eks_destroy=false` while creating the demo. To tear down after the
+exercise, dispatch with `enable_eks=false` and `allow_eks_destroy=true`; inspect
+the deletion plan before approving it.
+
+The current plan/apply workflow still targets `terraform/aws-foundation`.
+The EKS phase provides one fixed-size node group, but does not install Argo CD,
+EBS CSI, PostgreSQL, ingress, or application workloads. Those are later phases.
+`dev` and `stage` are namespaces in one cluster, so the control-plane charge is
+paid once. Self-managed Argo CD avoids separate EKS Capabilities charges.
 
 ## Delivery sequence
 
@@ -188,9 +237,11 @@ Before enabling publishing:
 For routine API/workflow experiments, start with local containers. Use ECS
 Fargate or App Runner when the goal is only to expose a small service endpoint.
 Choose EKS only for an explicit Kubernetes/Argo CD exercise. Before provisioning
-EKS, extend the current foundation plan to cover worker capacity, cluster
-networking, ingress, and required access controls. The current Terraform module
-alone is not a runnable application platform.
+EKS, review the one-cluster, one-node foundation plan and the `/32` API
+allowlist. This demo uses public subnets for outbound access without a NAT
+Gateway, but exposes no application endpoint; use `kubectl port-forward`.
+The fixed single-node group is for a low-load lab, not a highly available
+platform.
 
 Decide how the application will reach PostgreSQL before deploying it. The
 existing Aurora module requires existing private networking and has a
@@ -244,6 +295,10 @@ Before each cloud deployment:
 
 - Produce a region-specific estimate for the complete architecture, not only
   the primary service.
+- Standard EKS control-plane pricing is $0.10 per cluster-hour under standard
+  support (about $73 over 730 hours); worker nodes, EBS, public IPv4, logs, and
+  data transfer are additional. Promotional credits apply only to eligible
+  charges and are not a per-resource budget or a spending cap.
 - Verify the active account plan, credit balance, eligible services, and
   expiration date. Treat credits as temporary funding, not as a recurring
   budget or a spending cap.

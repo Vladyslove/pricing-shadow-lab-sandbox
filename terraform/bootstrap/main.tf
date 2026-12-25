@@ -27,6 +27,42 @@ locals {
     local.account_id,
     var.name_prefix
   )
+  eks_cluster_name = "${var.name_prefix}-platform"
+  eks_cluster_arn = format(
+    "arn:aws:eks:%s:%s:cluster/%s",
+    var.aws_region,
+    local.account_id,
+    local.eks_cluster_name
+  )
+  eks_nodegroup_arn = format(
+    "arn:aws:eks:%s:%s:nodegroup/%s/%s-nodes/*",
+    var.aws_region,
+    local.account_id,
+    local.eks_cluster_name,
+    local.eks_cluster_name
+  )
+  eks_access_entry_arn = format(
+    "arn:aws:eks:%s:%s:access-entry/%s/*",
+    var.aws_region,
+    local.account_id,
+    local.eks_cluster_name
+  )
+  eks_role_arns = [
+    "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-cluster",
+    "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-nodes"
+  ]
+  eks_managed_policy_arns = [
+    "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
+    "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+    "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
+    "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+  ]
+  eks_network_resource_arns = [
+    "arn:aws:ec2:${var.aws_region}:${local.account_id}:vpc/*",
+    "arn:aws:ec2:${var.aws_region}:${local.account_id}:subnet/*",
+    "arn:aws:ec2:${var.aws_region}:${local.account_id}:internet-gateway/*",
+    "arn:aws:ec2:${var.aws_region}:${local.account_id}:route-table/*"
+  ]
   github_oidc_issuer      = "https://token.actions.githubusercontent.com"
   github_repository_parts = split("/", var.github_repository)
   plan_subject = format(
@@ -92,6 +128,53 @@ locals {
           "arn:aws:iam::${local.account_id}:role/${var.name_prefix}-github-ecr-push",
           "arn:aws:iam::${local.account_id}:policy/${var.name_prefix}-github-ecr-push"
         ]
+      },
+      {
+        Sid    = "ReadEksAndVpcFoundation"
+        Effect = "Allow"
+        Action = [
+          "ec2:DescribeAvailabilityZones",
+          "ec2:DescribeInstances",
+          "ec2:DescribeInternetGateways",
+          "ec2:DescribeNetworkInterfaces",
+          "ec2:DescribeRouteTables",
+          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeSubnets",
+          "ec2:DescribeTags",
+          "ec2:DescribeVolumes",
+          "ec2:DescribeVpcAttribute",
+          "ec2:DescribeVpcs",
+          "eks:DescribeAccessEntry",
+          "eks:DescribeCluster",
+          "eks:DescribeNodegroup",
+          "eks:ListAccessEntries",
+          "eks:ListAssociatedAccessPolicies",
+          "eks:ListClusters",
+          "eks:ListNodegroups",
+          "eks:ListTagsForResource"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "ReadEksRolesAndKey"
+        Effect = "Allow"
+        Action = [
+          "iam:GetRole",
+          "iam:GetPolicy",
+          "iam:GetPolicyVersion",
+          "iam:ListAttachedRolePolicies",
+          "iam:ListRolePolicies",
+          "iam:ListPolicyVersions",
+          "kms:DescribeKey",
+          "kms:GetKeyPolicy",
+          "kms:GetKeyRotationStatus",
+          "kms:ListResourceTags"
+        ]
+        Resource = concat(
+          local.eks_role_arns,
+          local.eks_managed_policy_arns,
+          ["arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"]
+        )
       },
       {
         Sid      = "ReadCallerIdentity"
@@ -179,6 +262,285 @@ locals {
           "iam:UntagPolicy"
         ]
         Resource = "arn:aws:iam::${local.account_id}:policy/${var.name_prefix}-github-ecr-push"
+      },
+      {
+        Sid      = "CreateTaggedEKSCluster"
+        Effect   = "Allow"
+        Action   = ["eks:CreateCluster"]
+        Resource = local.eks_cluster_arn
+        Condition = {
+          StringEquals = {
+            "aws:RequestedRegion"      = var.aws_region
+            "aws:RequestTag/ManagedBy" = "Terraform"
+            "aws:RequestTag/Purpose"   = "Personal learning environment"
+          }
+        }
+      },
+      {
+        Sid    = "ManageEKSCluster"
+        Effect = "Allow"
+        Action = [
+          "eks:DeleteCluster",
+          "eks:DescribeCluster",
+          "eks:TagResource",
+          "eks:UntagResource",
+          "eks:UpdateClusterConfig",
+          "eks:UpdateClusterVersion"
+        ]
+        Resource = local.eks_cluster_arn
+      },
+      {
+        Sid    = "CreateTaggedEKSNodegroup"
+        Effect = "Allow"
+        Action = ["eks:CreateNodegroup"]
+        Resource = [
+          local.eks_cluster_arn,
+          local.eks_nodegroup_arn
+        ]
+        Condition = {
+          StringEquals = {
+            "aws:RequestTag/ManagedBy" = "Terraform"
+            "aws:RequestTag/Purpose"   = "Short-lived EKS demo"
+          }
+        }
+      },
+      {
+        Sid    = "ManageEKSNodegroup"
+        Effect = "Allow"
+        Action = [
+          "eks:DeleteNodegroup",
+          "eks:DescribeNodegroup",
+          "eks:TagResource",
+          "eks:UntagResource",
+          "eks:UpdateNodegroupConfig"
+        ]
+        Resource = [
+          local.eks_cluster_arn,
+          local.eks_nodegroup_arn
+        ]
+      },
+      {
+        Sid    = "ManageEKSAccessEntries"
+        Effect = "Allow"
+        Action = [
+          "eks:AssociateAccessPolicy",
+          "eks:CreateAccessEntry",
+          "eks:DeleteAccessEntry",
+          "eks:DescribeAccessEntry",
+          "eks:DisassociateAccessPolicy",
+          "eks:ListAccessEntries",
+          "eks:ListAssociatedAccessPolicies"
+        ]
+        Resource = [
+          local.eks_cluster_arn,
+          local.eks_access_entry_arn
+        ]
+      },
+      {
+        Sid    = "ReadEKSNetwork"
+        Effect = "Allow"
+        Action = [
+          "ec2:DescribeAvailabilityZones",
+          "ec2:DescribeInternetGateways",
+          "ec2:DescribeNetworkInterfaces",
+          "ec2:DescribeRouteTables",
+          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeSubnets",
+          "ec2:DescribeTags",
+          "ec2:DescribeVpcAttribute",
+          "ec2:DescribeVpcs",
+          "eks:DescribeAccessEntry",
+          "eks:DescribeCluster",
+          "eks:DescribeNodegroup",
+          "eks:ListAccessEntries",
+          "eks:ListAssociatedAccessPolicies",
+          "eks:ListClusters",
+          "eks:ListNodegroups",
+          "eks:ListTagsForResource"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "CreateTaggedEKSNetwork"
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateInternetGateway",
+          "ec2:CreateRouteTable",
+          "ec2:CreateSubnet",
+          "ec2:CreateVpc"
+        ]
+        Resource = local.eks_network_resource_arns
+        Condition = {
+          StringEquals = {
+            "aws:RequestedRegion"      = var.aws_region
+            "aws:RequestTag/ManagedBy" = "Terraform"
+            "aws:RequestTag/Purpose"   = "Short-lived EKS demo"
+          }
+        }
+      },
+      {
+        Sid    = "ManageTaggedEKSNetwork"
+        Effect = "Allow"
+        Action = [
+          "ec2:AssociateRouteTable",
+          "ec2:AttachInternetGateway",
+          "ec2:CreateRoute",
+          "ec2:DeleteInternetGateway",
+          "ec2:DeleteRoute",
+          "ec2:DeleteRouteTable",
+          "ec2:DeleteSubnet",
+          "ec2:DeleteVpc",
+          "ec2:DetachInternetGateway",
+          "ec2:DisassociateRouteTable",
+          "ec2:ModifySubnetAttribute",
+          "ec2:ModifyVpcAttribute"
+        ]
+        Resource = local.eks_network_resource_arns
+        Condition = {
+          StringEquals = {
+            "aws:RequestedRegion"       = var.aws_region
+            "aws:ResourceTag/ManagedBy" = "Terraform"
+          }
+        }
+      },
+      {
+        Sid      = "TagEKSNetworkResources"
+        Effect   = "Allow"
+        Action   = ["ec2:CreateTags"]
+        Resource = local.eks_network_resource_arns
+        Condition = {
+          StringEquals = {
+            "aws:RequestedRegion"      = var.aws_region
+            "aws:RequestTag/ManagedBy" = "Terraform"
+            "ec2:CreateAction" = [
+              "CreateVpc",
+              "CreateSubnet",
+              "CreateRouteTable",
+              "CreateInternetGateway"
+            ]
+          }
+          "ForAllValues:StringEquals" = {
+            "aws:TagKeys" = [
+              "ManagedBy",
+              "Purpose"
+            ]
+          }
+        }
+      },
+      {
+        Sid      = "CreateTaggedEKSNodeRoles"
+        Effect   = "Allow"
+        Action   = ["iam:CreateRole"]
+        Resource = local.eks_role_arns
+        Condition = {
+          StringEquals = {
+            "aws:RequestTag/ManagedBy" = "Terraform"
+          }
+        }
+      },
+      {
+        Sid    = "ManageEKSNodeRoles"
+        Effect = "Allow"
+        Action = [
+          "iam:DeleteRole",
+          "iam:GetRole",
+          "iam:ListAttachedRolePolicies",
+          "iam:ListRolePolicies",
+          "iam:TagRole",
+          "iam:UntagRole",
+          "iam:UpdateAssumeRolePolicy"
+        ]
+        Resource = local.eks_role_arns
+      },
+      {
+        Sid    = "AttachEKSManagedPolicies"
+        Effect = "Allow"
+        Action = [
+          "iam:AttachRolePolicy",
+          "iam:DetachRolePolicy"
+        ]
+        Resource = local.eks_role_arns
+        Condition = {
+          ArnEquals = {
+            "iam:PolicyARN" = local.eks_managed_policy_arns
+          }
+        }
+      },
+      {
+        Sid      = "PassEKSRolesToEKS"
+        Effect   = "Allow"
+        Action   = ["iam:PassRole"]
+        Resource = local.eks_role_arns
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = "eks.amazonaws.com"
+          }
+        }
+      },
+      {
+        Sid      = "CreateEKSServiceLinkedRoles"
+        Effect   = "Allow"
+        Action   = ["iam:CreateServiceLinkedRole"]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "iam:AWSServiceName" = [
+              "eks.amazonaws.com",
+              "eks-nodegroup.amazonaws.com"
+            ]
+          }
+        }
+      },
+      {
+        Sid      = "CreateTaggedEKSKMSKey"
+        Effect   = "Allow"
+        Action   = ["kms:CreateKey"]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "aws:RequestedRegion"      = var.aws_region
+            "aws:RequestTag/ManagedBy" = "Terraform"
+            "aws:RequestTag/Purpose"   = "EKS secret encryption"
+          }
+        }
+      },
+      {
+        Sid    = "ManageTaggedEKSKMSKey"
+        Effect = "Allow"
+        Action = [
+          "kms:CancelKeyDeletion",
+          "kms:DescribeKey",
+          "kms:EnableKeyRotation",
+          "kms:GetKeyPolicy",
+          "kms:GetKeyRotationStatus",
+          "kms:ListGrants",
+          "kms:ListResourceTags",
+          "kms:PutKeyPolicy",
+          "kms:RevokeGrant",
+          "kms:ScheduleKeyDeletion",
+          "kms:TagResource",
+          "kms:UntagResource"
+        ]
+        Resource = "arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"
+        Condition = {
+          StringEquals = {
+            "aws:ResourceTag/ManagedBy" = "Terraform"
+          }
+        }
+      },
+      {
+        Sid      = "CreateEKSKMSGrantsForAwsResources"
+        Effect   = "Allow"
+        Action   = ["kms:CreateGrant"]
+        Resource = "arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"
+        Condition = {
+          Bool = {
+            "kms:GrantIsForAWSResource" = "true"
+          }
+          StringEquals = {
+            "aws:ResourceTag/ManagedBy" = "Terraform"
+          }
+        }
       },
       {
         Sid      = "ReadCallerIdentity"

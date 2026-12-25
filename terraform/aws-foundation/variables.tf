@@ -75,19 +75,47 @@ variable "enable_github_actions_role" {
 }
 
 variable "enable_eks" {
-  description = "Create the private EKS control plane; incurs AWS charges when enabled."
+  description = "Create the short-lived EKS demo VPC, control plane, and one node."
   type        = bool
   default     = false
 }
 
-variable "private_subnet_ids" {
-  description = "Existing private subnet IDs for the optional EKS control plane."
-  type        = set(string)
-  default     = []
+variable "eks_vpc_cidr" {
+  description = "CIDR block for the short-lived public-subnet EKS demo VPC."
+  type        = string
+  default     = "10.40.0.0/16"
 
   validation {
-    condition     = !var.enable_eks || length(var.private_subnet_ids) >= 2
-    error_message = "At least two private subnets are required when EKS is enabled."
+    condition     = can(cidrhost(var.eks_vpc_cidr, 0))
+    error_message = "eks_vpc_cidr must be a valid IPv4 CIDR block."
+  }
+}
+
+variable "eks_admin_cidr" {
+  description = "The operator's single public IPv4 address allowed to reach EKS."
+  type        = string
+  default     = ""
+
+  validation {
+    condition = !var.enable_eks || (
+      can(cidrhost(var.eks_admin_cidr, 0)) &&
+      can(regex("/32$", var.eks_admin_cidr))
+    )
+    error_message = "Set eks_admin_cidr to the operator's public IPv4 /32."
+  }
+}
+
+variable "eks_admin_role_arn" {
+  description = "Existing IAM role granted Kubernetes cluster-admin access."
+  type        = string
+  default     = ""
+
+  validation {
+    condition = !var.enable_eks || can(regex(
+      "^arn:aws:iam::[0-9]{12}:role/.+$",
+      var.eks_admin_role_arn
+    ))
+    error_message = "Set eks_admin_role_arn to an existing IAM role ARN."
   }
 }
 

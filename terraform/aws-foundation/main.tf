@@ -1,6 +1,13 @@
 locals {
   repository_name         = "${var.name_prefix}/pricing-shadow-lab"
+  eks_cluster_name        = "${var.name_prefix}-platform"
   github_repository_parts = split("/", var.github_repository)
+  eks_availability_zones = var.enable_eks ? slice(
+    sort(data.aws_availability_zones.eks[0].names),
+    0,
+    2
+  ) : []
+
   github_subject = format(
     "repo:%s@%s/%s@%s:ref:refs/heads/main",
     local.github_repository_parts[0],
@@ -61,6 +68,22 @@ locals {
       }
     }]
   })
+
+  eks_node_assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = "sts:AssumeRole"
+      Principal = {
+        Service = "ec2.amazonaws.com"
+      }
+    }]
+  })
+}
+
+data "aws_availability_zones" "eks" {
+  count = var.enable_eks ? 1 : 0
+  state = "available"
 }
 
 provider "aws" {
@@ -143,16 +166,118 @@ resource "aws_iam_role_policy_attachment" "github_ecr_push" {
   policy_arn = aws_iam_policy.github_ecr_push[0].arn
 }
 
+resource "aws_vpc" "eks" {
+  count                = var.enable_eks ? 1 : 0
+  cidr_block           = var.eks_vpc_cidr
+  enable_dns_hostnames = true
+  enable_dns_support   = true
+
+  tags = {
+    Name      = "${local.eks_cluster_name}-vpc"
+    ManagedBy = "Terraform"
+    Purpose   = "Short-lived EKS demo"
+  }
+}
+
+resource "aws_internet_gateway" "eks" {
+  count  = var.enable_eks ? 1 : 0
+  vpc_id = aws_vpc.eks[0].id
+
+  tags = {
+    Name      = "${local.eks_cluster_name}-igw"
+    ManagedBy = "Terraform"
+    Purpose   = "Short-lived EKS demo"
+  }
+}
+
+resource "aws_subnet" "eks_public" {
+  count                   = var.enable_eks ? 2 : 0
+  vpc_id                  = aws_vpc.eks[0].id
+  cidr_block              = cidrsubnet(var.eks_vpc_cidr, 8, count.index)
+  availability_zone       = local.eks_availability_zones[count.index]
+  map_public_ip_on_launch = true
+
+  tags = merge(
+    {
+      Name      = "${local.eks_cluster_name}-public-${count.index + 1}"
+      ManagedBy = "Terraform"
+      Purpose   = "Short-lived EKS demo"
+    },
+    {
+      "kubernetes.io/cluster/${local.eks_cluster_name}" = "shared"
+    },
+    {
+      "kubernetes.io/role/elb" = "1"
+    }
+  )
+}
+
+resource "aws_route_table" "eks_public" {
+  count  = var.enable_eks ? 1 : 0
+  vpc_id = aws_vpc.eks[0].id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.eks[0].id
+  }
+
+  tags = {
+    Name      = "${local.eks_cluster_name}-public"
+    ManagedBy = "Terraform"
+    Purpose   = "Short-lived EKS demo"
+  }
+}
+
+resource "aws_route_table_association" "eks_public" {
+  count          = var.enable_eks ? 2 : 0
+  subnet_id      = aws_subnet.eks_public[count.index].id
+  route_table_id = aws_route_table.eks_public[0].id
+}
+
 resource "aws_iam_role" "eks_cluster" {
   count              = var.enable_eks ? 1 : 0
-  name               = "${var.name_prefix}-eks-cluster"
+  name               = "${local.eks_cluster_name}-cluster"
   assume_role_policy = local.eks_assume_role_policy
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Short-lived EKS demo"
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "eks_cluster" {
   count      = var.enable_eks ? 1 : 0
   role       = aws_iam_role.eks_cluster[0].name
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+}
+
+resource "aws_iam_role" "eks_nodes" {
+  count              = var.enable_eks ? 1 : 0
+  name               = "${local.eks_cluster_name}-nodes"
+  assume_role_policy = local.eks_node_assume_role_policy
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Short-lived EKS demo"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "eks_nodes_worker" {
+  count      = var.enable_eks ? 1 : 0
+  role       = aws_iam_role.eks_nodes[0].name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
+}
+
+resource "aws_iam_role_policy_attachment" "eks_nodes_cni" {
+  count      = var.enable_eks ? 1 : 0
+  role       = aws_iam_role.eks_nodes[0].name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy"
+}
+
+resource "aws_iam_role_policy_attachment" "eks_nodes_ecr" {
+  count      = var.enable_eks ? 1 : 0
+  role       = aws_iam_role.eks_nodes[0].name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
 
 resource "aws_kms_key" "eks_secrets" {
@@ -169,14 +294,20 @@ resource "aws_kms_key" "eks_secrets" {
 
 resource "aws_eks_cluster" "platform" {
   count    = var.enable_eks ? 1 : 0
-  name     = "${var.name_prefix}-platform"
+  name     = local.eks_cluster_name
   role_arn = aws_iam_role.eks_cluster[0].arn
   version  = var.eks_version
 
+  access_config {
+    authentication_mode                         = "API"
+    bootstrap_cluster_creator_admin_permissions = false
+  }
+
   vpc_config {
-    subnet_ids              = sort(tolist(var.private_subnet_ids))
+    subnet_ids              = aws_subnet.eks_public[*].id
     endpoint_private_access = true
-    endpoint_public_access  = false
+    endpoint_public_access  = true
+    public_access_cidrs     = [var.eks_admin_cidr]
   }
 
   encryption_config {
@@ -193,4 +324,57 @@ resource "aws_eks_cluster" "platform" {
     ManagedBy = "Terraform"
     Purpose   = "Personal learning environment"
   }
+}
+
+resource "aws_eks_access_entry" "admin" {
+  count         = var.enable_eks ? 1 : 0
+  cluster_name  = aws_eks_cluster.platform[0].name
+  principal_arn = var.eks_admin_role_arn
+  type          = "STANDARD"
+}
+
+resource "aws_eks_access_policy_association" "admin" {
+  count         = var.enable_eks ? 1 : 0
+  cluster_name  = aws_eks_cluster.platform[0].name
+  principal_arn = var.eks_admin_role_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+
+  access_scope {
+    type = "cluster"
+  }
+
+  depends_on = [aws_eks_access_entry.admin]
+}
+
+resource "aws_eks_node_group" "platform" {
+  count           = var.enable_eks ? 1 : 0
+  cluster_name    = aws_eks_cluster.platform[0].name
+  node_group_name = "${local.eks_cluster_name}-nodes"
+  node_role_arn   = aws_iam_role.eks_nodes[0].arn
+  subnet_ids      = aws_subnet.eks_public[*].id
+  instance_types  = ["t3.medium"]
+  ami_type        = "AL2023_x86_64_STANDARD"
+  disk_size       = 20
+
+  scaling_config {
+    min_size     = 1
+    desired_size = 1
+    max_size     = 1
+  }
+
+  update_config {
+    max_unavailable = 1
+  }
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Short-lived EKS demo"
+  }
+
+  depends_on = [
+    aws_route_table_association.eks_public,
+    aws_iam_role_policy_attachment.eks_nodes_worker,
+    aws_iam_role_policy_attachment.eks_nodes_cni,
+    aws_iam_role_policy_attachment.eks_nodes_ecr
+  ]
 }
