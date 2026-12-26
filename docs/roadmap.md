@@ -115,8 +115,7 @@ for the current-state inventory, decision criteria, and recommended order.
 Phase 43 completed the local Quarkus versus Spring Boot engine comparison.
 Spring Boot remains the deployed baseline; the Quarkus module is an isolated
 benchmark variant. See
-[ADR 0024](adr/0024-keep-spring-after-quarkus-engine-benchmark.md). Phase 44
-recommends keeping Kubernetes PostgreSQL for the current lab and deferring
-Aurora provisioning; see
-[ADR 0025](adr/0025-keep-postgresql-for-current-lab.md). The next proposed
-study is a read-only compute-cost review, not provisioning.
+[ADR 0024](adr/0024-keep-spring-after-quarkus-engine-benchmark.md). ADR 0025
+records the accepted decision to keep Kubernetes PostgreSQL for the current
+lab and defer Aurora provisioning. The next proposed study is a read-only
+compute-cost review, not provisioning.

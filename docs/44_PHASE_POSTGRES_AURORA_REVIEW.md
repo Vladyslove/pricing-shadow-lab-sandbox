@@ -49,7 +49,7 @@ fixed costs.
 Keep Kubernetes PostgreSQL for the current lab; leave Aurora as an optional
 future exercise. Reconsider only if managed backups, recovery, or operational
 requirements justify the added cost and the network/credential integration.
-ADR 0025 records this as a proposed decision pending user confirmation.
+ADR 0025 records the accepted decision. Aurora remains unapplied.
 
 ## Verification
 

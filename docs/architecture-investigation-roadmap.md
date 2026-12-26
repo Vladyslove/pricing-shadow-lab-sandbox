@@ -148,8 +148,8 @@ The Aurora module is optional infrastructure and has not been applied.
   Moving PostgreSQL would not remove the fixed EKS node or control-plane cost
   while the API and engine remain there, so Aurora is currently additive.
 
-**Recommendation (pending user confirmation):** Keep the current Kubernetes
-PostgreSQL for the lab and do not apply Aurora now. Revisit if measured
+**Decision:** Keep the current Kubernetes PostgreSQL for the lab and do not
+apply Aurora now. Revisit if measured
 durability, recovery, or operational needs justify its additional cost.
 Before any future plan, design private subnet connectivity, least-privileged
 application credentials, backup/deletion guardrails, and a restore/failover
