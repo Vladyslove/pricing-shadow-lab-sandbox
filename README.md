@@ -74,6 +74,20 @@ The staged non-production cloud plan is documented in
 domain-neutral evolution direction is in
 [`docs/platform-evolution.md`](docs/platform-evolution.md).
 
+## Repository Boundaries
+
+The application and Terraform currently share one GitHub repository. The API
+and pricing engine are separate deployables with independent Argo CD
+Applications; Terraform lives under `terraform/` and uses a dedicated
+GitHub Actions workflow, separate plan/apply roles, and the foundation S3 state
+key `foundation/terraform.tfstate`.
+
+The current recommendation is to keep this monorepo for now. A separate
+Terraform repository would add cross-repository coordination; revisit it if
+infrastructure gains separate owners, access policies, or release cadence.
+Moving the workflow would require updating its GitHub OIDC trust and repository
+variables, while the existing foundation state can remain in S3.
+
 ## Build and Tests
 
 Requirements: Java 21 and Docker for Testcontainers-backed integration tests.
