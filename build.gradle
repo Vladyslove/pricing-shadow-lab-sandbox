@@ -4,6 +4,7 @@ import com.github.spotbugs.snom.Effort
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.2.1'
+    id 'io.quarkus' version '4.0.2.1' apply false
     id 'jacoco'
     id 'checkstyle'
     id 'com.diffplug.spotless' version '8.12.0'

@@ -1,0 +1,24 @@
+apply plugin: 'io.quarkus'
+
+version = rootProject.version
+
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+dependencies {
+    implementation enforcedPlatform('io.quarkus.platform:quarkus-bom:4.0.2.1')
+    implementation project(':pricing-contracts')
+    implementation project(':pricing-core')
+    implementation 'io.quarkus:quarkus-arc'
+    implementation 'io.quarkus:quarkus-micrometer-registry-prometheus'
+    implementation 'io.quarkus:quarkus-rest-jackson'
+    implementation 'io.quarkus:quarkus-smallrye-health'
+
+    testImplementation 'io.quarkus:quarkus-junit5'
+    testImplementation 'io.rest-assured:rest-assured'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
