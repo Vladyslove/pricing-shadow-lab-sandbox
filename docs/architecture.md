@@ -13,7 +13,8 @@ The pricing runtime has two Spring Boot deployables and separate Java modules:
 - `workflow-core`: migration routing policy and tenant-scoped asynchronous
   execution rules.
 - Root Spring Boot service: REST/OpenAPI, GraphQL, PostgreSQL persistence,
-  Kafka/Avro, batch reconciliation, and routing orchestration.
+  durable workflow intake/outbox, Kafka/Avro, batch reconciliation, and routing
+  orchestration.
 
 `pricing-engine-quarkus` is an experimental local benchmark module for the
 stateless engine only. It is not published or deployed; the running API and
@@ -23,8 +24,14 @@ recorded in [ADR 0024](adr/0024-keep-spring-after-quarkus-engine-benchmark.md).
 The persistence service calls the engine and stores its calculation and audit
 snapshot. Batch reconciliation sends stored breakdowns to the engine for diff
 classification. The persistence service depends on `pricing-contracts` and
-`workflow-core`, not on `pricing-core`. Workflow persistence and queue
-adapters remain future work. ArchUnit protects the pricing package boundaries.
+`workflow-core`, not on `pricing-core`. Durable workflow submission and atomic
+outbox storage live in the persistence service; transport adapters and workers
+remain future work. ArchUnit protects the pricing package boundaries.
+
+The workflow intake API uses explicit tenant IDs for internal lab idempotency
+and status scoping. It does not authenticate callers; the API remains behind
+the Kubernetes `ClusterIP` Service. Public exposure requires tenant identity
+from a verified authentication principal.
 
 ## Price Calculation Path
 
