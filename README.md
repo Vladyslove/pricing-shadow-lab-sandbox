@@ -146,6 +146,13 @@ reviewed Git change. Argo CD auto-syncs `dev`; `stage` requires an explicit
 sync. Both overlays expect a preconfigured External Secrets Operator
 `ClusterSecretStore` named `aws-secrets-manager`.
 
+Each environment's aggregate overlay still renders both services, but Argo CD
+uses separate API and engine paths and Applications. The API Application owns
+the API, PostgreSQL, and namespace; the engine Application owns only the
+stateless pricing engine. This allows independent service sync and rollback
+while keeping one Git repository. See
+[`docs/37_PHASE_INDEPENDENT_ARGO_APPLICATIONS.md`](docs/37_PHASE_INDEPENDENT_ARGO_APPLICATIONS.md).
+
 Terraform pull requests run formatting, validation, and mocked tests without
 AWS credentials. A manual workflow dispatch from `main` displays a saved plan
 before an environment-approved apply. See

@@ -66,14 +66,18 @@ class KubernetesDeploymentManifestTest {
     }
 
     @Test
-    void localOverlayUsesBaseAndExplicitImageTag() throws IOException {
-        Map<?, ?> overlay = readYaml("k8s/overlays/local/kustomization.yaml");
+    void localServiceOverlaysUseSeparateBasesAndExplicitImageTags() throws IOException {
+        Map<?, ?> aggregateOverlay = readYaml("k8s/overlays/local/kustomization.yaml");
+        Map<?, ?> apiOverlay = readYaml("k8s/overlays/local/api/kustomization.yaml");
+        Map<?, ?> engineOverlay = readYaml("k8s/overlays/local/engine/kustomization.yaml");
 
-        assertEquals(List.of("../../base", "../../base/pricing-engine"), overlay.get("resources"));
-        Map<?, ?> image = asMap(((List<?>) overlay.get("images")).getFirst());
+        assertEquals(List.of("api", "engine"), aggregateOverlay.get("resources"));
+        assertEquals(List.of("../../../base"), apiOverlay.get("resources"));
+        assertEquals(List.of("../../../base/pricing-engine"), engineOverlay.get("resources"));
+        Map<?, ?> image = asMap(((List<?>) apiOverlay.get("images")).getFirst());
         assertEquals("pricing-shadow-lab", image.get("name"));
         assertEquals("4f-local", image.get("newTag"));
-        Map<?, ?> engineImage = asMap(((List<?>) overlay.get("images")).get(1));
+        Map<?, ?> engineImage = asMap(((List<?>) engineOverlay.get("images")).getFirst());
         assertEquals("pricing-engine", engineImage.get("name"));
         assertEquals("4f-local", engineImage.get("newTag"));
     }
@@ -111,19 +115,28 @@ class KubernetesDeploymentManifestTest {
     }
 
     @Test
-    void argoApplicationReconcilesTheLocalOverlay() throws IOException {
+    void localArgoApplicationsReconcileServiceOverlaysIndependently() throws IOException {
         Map<?, ?> application = readYaml("k8s/argocd/application.yaml");
+        Map<?, ?> engineApplication = readYaml("k8s/argocd/application-engine.yaml");
         Map<?, ?> spec = asMap(application.get("spec"));
+        Map<?, ?> engineSpec = asMap(engineApplication.get("spec"));
         Map<?, ?> source = asMap(spec.get("source"));
+        Map<?, ?> engineSource = asMap(engineSpec.get("source"));
         Map<?, ?> syncPolicy = asMap(spec.get("syncPolicy"));
+        Map<?, ?> engineSyncPolicy = asMap(engineSpec.get("syncPolicy"));
 
-        assertEquals("k8s/overlays/local", source.get("path"));
+        assertEquals("k8s/overlays/local/api", source.get("path"));
+        assertEquals("k8s/overlays/local/engine", engineSource.get("path"));
         assertEquals("main", source.get("targetRevision"));
+        assertEquals("main", engineSource.get("targetRevision"));
         assertEquals(
                 "https://github.com/Vladyslove/pricing-shadow-lab-sandbox.git",
                 source.get("repoURL"));
+        assertEquals(source.get("repoURL"), engineSource.get("repoURL"));
         assertTrue(asMap(syncPolicy.get("automated")).containsKey("prune"));
         assertTrue(asMap(syncPolicy.get("automated")).containsKey("selfHeal"));
+        assertTrue(asMap(engineSyncPolicy.get("automated")).containsKey("prune"));
+        assertTrue(asMap(engineSyncPolicy.get("automated")).containsKey("selfHeal"));
     }
 
     private Map<?, ?> readYaml(String fileName) throws IOException {

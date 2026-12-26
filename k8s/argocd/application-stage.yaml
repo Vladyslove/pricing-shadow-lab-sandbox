@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/Vladyslove/pricing-shadow-lab-sandbox.git
     targetRevision: main
-    path: k8s/overlays/stage
+    path: k8s/overlays/stage/api
   destination:
     server: https://kubernetes.default.svc
     namespace: pricing-stage
