@@ -59,6 +59,17 @@ class TerraformGithubActionsWorkflowTest {
         assertInstanceOf(Map.class, new Yaml().load(workflow));
     }
 
+    @Test
+    void bootstrapStateUsesASeparateRemoteS3KeyAfterMigration() throws IOException {
+        String bootstrap = Files.readString(Path.of("terraform/bootstrap/versions.tf"));
+        String cloudPlan = Files.readString(Path.of("docs/cloud-deployment-plan.md"));
+
+        assertTrue(bootstrap.contains("backend \"s3\" {}"));
+        assertTrue(cloudPlan.contains("bootstrap/terraform.tfstate"));
+        assertTrue(cloudPlan.contains("terraform init -migrate-state"));
+        assertTrue(cloudPlan.contains("use_lockfile=true"));
+    }
+
     private String readWorkflow() throws IOException {
         return Files.readString(Path.of(".github/workflows/terraform-deploy.yml"));
     }
