@@ -128,6 +128,15 @@ both service images. Its Docker-in-Docker service requires a GitLab runner that
 permits privileged Docker services; if the selected runner does not, configure
 a rootless builder instead.
 
+## GitHub Actions Gradle Verification
+
+`.github/workflows/gradle-verify.yml` runs `./gradlew --no-daemon clean check`
+on pull requests targeting `main`, pushes to `main`, and feature-phase branch
+pushes. The Ubuntu runner provides Docker for Testcontainers; Java test and
+JaCoCo reports are uploaded as a short-lived artifact. This validation job has
+read-only repository permissions and does not publish images or use AWS
+credentials. The existing GitLab pipeline remains configured separately.
+
 ## Local Application Configuration
 
 The Spring application expects PostgreSQL settings through environment

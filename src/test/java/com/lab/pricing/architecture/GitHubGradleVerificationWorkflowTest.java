@@ -1,6 +1,7 @@
 package com.lab.pricing.architecture;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -18,7 +19,7 @@ class GitHubGradleVerificationWorkflowTest {
 
         assertTrue(workflow.contains("pull_request:"));
         assertTrue(workflow.contains("push:"));
-        assertTrue(workflow.contains("branches: [main]"));
+        assertTrue(workflow.contains("branches: [main, 'feature/phase-*']"));
         assertTrue(workflow.contains("./gradlew --no-daemon clean check"));
         assertInstanceOf(Map.class, new Yaml().load(workflow));
     }
@@ -30,6 +31,8 @@ class GitHubGradleVerificationWorkflowTest {
         assertTrue(workflow.contains("java-version: '21'"));
         assertTrue(workflow.contains("permissions:"));
         assertTrue(workflow.contains("contents: read"));
+        assertFalse(workflow.contains("id-token: write"));
+        assertFalse(workflow.contains("actions: write"));
         assertTrue(workflow.contains("actions/upload-artifact@"));
         assertTrue(workflow.contains("build/reports/tests/test/"));
         assertTrue(workflow.contains("build/reports/jacoco/test/"));
