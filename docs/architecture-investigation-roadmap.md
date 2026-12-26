@@ -122,17 +122,40 @@ Linux/container comparison tied to a concrete capacity or cost target. See
 **Current position:** PostgreSQL is in the dev/stage Kubernetes environments.
 The Aurora module is optional infrastructure and has not been applied.
 
-- Compare the current database deployment with Aurora PostgreSQL Serverless
-  v2 using the actual region and expected idle/normal/peak usage. The current
-  Terraform module requests 0.5–1 ACU and requires existing private subnets.
-- Compare persistence needs, backups, restore evidence, RPO/RTO, failover,
-  connection limits/pooling, access controls, and ongoing operational work.
-- Include the full database/networking cost in the estimate. Do not treat
-  serverless capacity as automatically free while idle.
+**Phase 44 result (read-only):**
 
-**Decision gate:** Keep the current PostgreSQL setup unless durability,
-recovery, or operations justify the measured cost. Review a Terraform plan
-before any Aurora apply; this roadmap authorizes no cloud resources.
+- Dev and stage each run a single PostgreSQL 16 pod with a bound 5 GiB gp3
+  volume. The StorageClass uses `reclaimPolicy: Delete`; this is persistent
+  across pod restarts, not a managed backup/HA design.
+- The read-only RDS inventory found no clusters or instances in the current
+  `eu-north-1` region. The Aurora module has no local state. Its default region
+  is `eu-central-1`, while the current EKS environment is in `eu-north-1`;
+  future plans must explicitly select and verify their target region. Live
+  inventory in the module's default region was not confirmed.
+- The module requires an existing VPC and two private subnets; the current
+  EKS foundation defines public subnets only. It provisions one writer,
+  defaults to 0.5–1 ACU, one-day backup retention, no deletion protection, and
+  no final snapshot.
+- Current app credentials come from per-environment Secrets Manager keys. The
+  Aurora module exposes an AWS-managed master secret but does not create a
+  least-privileged app database user or wire that secret into External Secrets.
+- AWS Price List snapshot for `eu-north-1` on 2026-12-26: Serverless v2
+  Standard compute is $0.14/ACU-hour, storage is $0.11/GB-month, and Standard
+  I/O is $0.00000021 per I/O. At 730 hours/month, the module's 0.5–1 ACU range
+  costs approximately $51.10–$102.20/month for compute alone
+  ($1.68–$3.36/day), before storage, I/O, backups, or transfer.
+- ADR 0023's EKS estimate is about $4.79/day and is not an AWS invoice.
+  Moving PostgreSQL would not remove the fixed EKS node or control-plane cost
+  while the API and engine remain there, so Aurora is currently additive.
+
+**Recommendation (pending user confirmation):** Keep the current Kubernetes
+PostgreSQL for the lab and do not apply Aurora now. Revisit if measured
+durability, recovery, or operational needs justify its additional cost.
+Before any future plan, design private subnet connectivity, least-privileged
+application credentials, backup/deletion guardrails, and a restore/failover
+test. The current 0.5 ACU minimum does not auto-pause; AWS requires a zero
+minimum for auto-pause, which adds resume latency. No Aurora plan or apply ran.
+See [ADR 0025](adr/0025-keep-postgresql-for-current-lab.md).
 
 ### 4. Compare EKS, ECS Fargate, Lambda, and EC2 for each workload
 
