@@ -16,6 +16,7 @@ import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.ContainerTestUtils;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -43,6 +44,8 @@ class PriceUpdateIntegrationTest {
 
     @Autowired
     private PriceUpdateRepository repository;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
     @Autowired
     private PriceUpdateService updateService;
     @Autowired
@@ -110,6 +113,22 @@ class PriceUpdateIntegrationTest {
             assertEquals("kafka-v3", current.eventId());
             assertEquals(0, new BigDecimal("24.00").compareTo(current.amount()));
         });
+    }
+
+    @Test
+    void doesNotWriteOutboxRowsWhenTheFeatureFlagIsDisabled() {
+        String eventId = "outbox-disabled-" + UUID.randomUUID();
+        String sku = "outbox-disabled-" + UUID.randomUUID();
+
+        assertEquals(
+                PriceUpdateService.ApplyResult.APPLIED,
+                updateService.apply(event(eventId, sku, "9.50", 1)));
+        assertEquals(
+                0,
+                jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM price_update_outbox WHERE event_id = ?",
+                        Integer.class,
+                        eventId));
     }
 
     private PriceUpdateEvent event(String eventId, String sku, String amount, long version) {

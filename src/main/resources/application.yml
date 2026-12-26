@@ -31,6 +31,15 @@ pricing:
   kafka:
     enabled: ${PRICING_KAFKA_ENABLED:false}
     topic: ${PRICING_KAFKA_TOPIC:price-updates}
+  outbox:
+    enabled: ${PRICING_OUTBOX_ENABLED:false}
+    topic: ${PRICING_OUTBOX_TOPIC:price-update-applied}
+    poll-interval-ms: ${PRICING_OUTBOX_POLL_INTERVAL_MS:1000}
+    max-attempts: ${PRICING_OUTBOX_MAX_ATTEMPTS:5}
+    retry-base-delay-ms: ${PRICING_OUTBOX_RETRY_BASE_DELAY_MS:1000}
+    retry-max-delay-ms: ${PRICING_OUTBOX_RETRY_MAX_DELAY_MS:60000}
+    lease-duration-seconds: ${PRICING_OUTBOX_LEASE_DURATION_SECONDS:30}
+    send-timeout-seconds: ${PRICING_OUTBOX_SEND_TIMEOUT_SECONDS:10}
 management:
   endpoints:
     web:
