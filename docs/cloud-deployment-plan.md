@@ -43,6 +43,8 @@ The plan is designed to demonstrate:
   the EKS option creates a dedicated VPC, two public subnets, an
   IP-allowlisted cluster endpoint, and one bounded x86 node group without NAT
   or a public application load balancer. EKS remains disabled by default.
+- The foundation ECR lifecycle policy keeps the ten newest tagged images and
+  three untagged images using separate selection rules.
 - EKS admin access requires an IAM role ARN and the operator's public IPv4
   `/32` as repository variables. The application stays private and is accessed
   with `kubectl port-forward`.
