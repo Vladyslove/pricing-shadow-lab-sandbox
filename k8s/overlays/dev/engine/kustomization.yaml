@@ -8,4 +8,4 @@ patches:
 images:
   - name: pricing-engine
     newName: 780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab
-    newTag: engine-sha-46ee58523e349420e0a523bff264340945440832
+    newTag: engine-sha-2d73abc4462e47abc83103bc4344507ffb5f5fc0
