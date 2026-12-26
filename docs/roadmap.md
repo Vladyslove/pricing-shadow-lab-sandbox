@@ -46,7 +46,7 @@ implementation commit; both commits add or update that milestone's ADR.
 ## D — Observability and Cloud Delivery
 
 13. **Observability** — bounded-cardinality metrics, Micrometer observations,
-    OTLP traces, and optional Datadog export. ADR 0013.
+    vendor-neutral OTLP traces, and Prometheus metrics. ADR 0013.
 14. **Container and cloud delivery** — Docker, Kustomize, Argo CD, and
     cost-bounded Aurora/Terraform examples. ADR 0014.
 
@@ -68,8 +68,8 @@ than copied wholesale.
 3. **Immutable GitOps delivery** — build/publish images with GitHub Actions,
     promote immutable tags through Argo CD overlays, use external secret
     management, and verify rollout/rollback. ADR 0018.
-4. **Live Datadog integration** — connect a real Datadog site using external
-    secrets and verify correlated logs, metrics, and traces. ADR 0019.
+4. **Hosted metrics exercise** — Grafana Cloud Free was selected for metrics-only
+    OTLP export in Phase 38. Datadog-specific wiring was retired by ADR 0029.
 
 ## F — Infrastructure Delivery Controls
 
@@ -101,8 +101,8 @@ production system or client.
    the chosen exercise, keep Plan visible and Apply approval-gated, and
    time-box disposable EKS/Argo CD resources.
 6. **Tooling-neutral observability** — retain OpenTelemetry/Prometheus
-   instrumentation and compare hosted Grafana, New Relic, Datadog, and
-   CloudWatch using measured volume and account limits. ADR 0022.
+   instrumentation, use Grafana Cloud for application metrics, and CloudWatch
+   for AWS infrastructure signals. ADR 0022.
 
 ## H — Architecture Investigations
 

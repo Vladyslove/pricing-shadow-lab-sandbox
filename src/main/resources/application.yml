@@ -58,8 +58,6 @@ management:
         otlp:
           enabled: ${OTEL_TRACING_ENABLED:false}
           endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
-          headers:
-            dd-api-key: ${DD_API_KEY:}
   otlp:
     metrics:
       export:
@@ -68,4 +66,3 @@ management:
         step: ${OTEL_METRICS_EXPORT_STEP:60s}
         headers:
           authorization: ${GRAFANA_CLOUD_OTLP_AUTHORIZATION:}
-          dd-api-key: ${DD_API_KEY:}

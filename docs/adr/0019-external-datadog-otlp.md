@@ -1,6 +1,6 @@
 # ADR 0019: Send OTLP Telemetry to Datadog With External Credentials
 
-- Status: Accepted for environment-based OTLP configuration
+- Status: Superseded by ADR 0029 for the active lab configuration
 
 ## Context
 
@@ -23,3 +23,5 @@ contact Datadog.
 - Enabling export is an explicit deployment decision; local tests remain offline.
 - Live telemetry, log correlation, and retention still require a configured
   account and cluster integration exercise.
+- The Datadog-specific wiring was retired from the active lab; this ADR is
+  retained as the historical decision record.
