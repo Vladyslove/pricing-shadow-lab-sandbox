@@ -38,6 +38,12 @@ spec:
                 secretKeyRef:
                   name: pricing-db-credentials
                   key: password
+            - name: GRAFANA_CLOUD_OTLP_AUTHORIZATION
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-cloud-otlp
+                  key: authorization
+                  optional: true
           startupProbe:
             httpGet:
               path: /actuator/health/liveness

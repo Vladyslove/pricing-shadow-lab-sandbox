@@ -8,7 +8,7 @@ import org.springframework.boot.test.context.ConfigDataApplicationContextInitial
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.Environment;
 
-class DatadogOtlpConfigurationTest {
+class OtlpExportConfigurationTest {
 
     private static final String TEST_API_KEY = "test-only-not-a-real-key";
     private static final String TRACE_ENDPOINT = "https://otlp-intake.datadoghq.eu:4318/v1/traces";

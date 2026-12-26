@@ -93,6 +93,7 @@ class KubernetesDeploymentManifestTest {
         assertEquals("pricing-shadow-lab", data.get("OTEL_SERVICE_NAME"));
         assertEquals("local", data.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
         assertFalse(data.containsKey("DD_API_KEY"));
+        assertFalse(data.containsKey("GRAFANA_CLOUD_OTLP_AUTHORIZATION"));
     }
 
     @Test
@@ -101,23 +102,22 @@ class KubernetesDeploymentManifestTest {
                 readYaml("k8s/base/application/pricing-shadow-lab-deployment.yaml");
         Map<?, ?> engineDeployment =
                 readYaml("k8s/base/pricing-engine/pricing-engine-deployment.yaml");
-        List<?> apiContainers =
-                (List<?>) asMap(
-                        asMap(asMap(asMap(apiDeployment.get("spec")).get("template")).get("spec"))
-                                .get("containers"));
-        List<?> engineContainers =
-                (List<?>) asMap(
-                        asMap(
-                                asMap(asMap(engineDeployment.get("spec")).get("template"))
-                                        .get("spec"))
-                                .get("containers"));
+        Map<?, ?> apiPodSpec =
+                asMap(asMap(asMap(apiDeployment.get("spec")).get("template")).get("spec"));
+        Map<?, ?> enginePodSpec =
+                asMap(asMap(asMap(engineDeployment.get("spec")).get("template")).get("spec"));
+        List<?> apiContainers = (List<?>) apiPodSpec.get("containers");
+        List<?> engineContainers = (List<?>) enginePodSpec.get("containers");
+        Map<?, ?> engineContainer = asMap(engineContainers.getFirst());
+        List<?> engineEnvFrom = (List<?>) engineContainer.get("envFrom");
 
         assertTrue(
                 ((List<?>) asMap(apiContainers.getFirst()).get("env")).stream()
                         .anyMatch(this::referencesGrafanaAuthorization));
         assertTrue(
-                ((List<?>) asMap(engineContainers.getFirst()).get("env")).stream()
+                ((List<?>) engineContainer.get("env")).stream()
                         .anyMatch(this::referencesGrafanaAuthorization));
+        assertTrue(engineEnvFrom.stream().anyMatch(this::referencesEngineConfigMap));
     }
 
     @Test
@@ -199,5 +199,12 @@ class KubernetesDeploymentManifestTest {
         return "grafana-cloud-otlp".equals(secretKeyRef.get("name"))
                 && "authorization".equals(secretKeyRef.get("key"))
                 && Boolean.TRUE.equals(secretKeyRef.get("optional"));
+    }
+
+    private boolean referencesEngineConfigMap(Object value) {
+        Map<?, ?> environmentFrom = asMap(value);
+        Map<?, ?> configMapRef = asMap(environmentFrom.get("configMapRef"));
+
+        return "pricing-engine-config".equals(configMapRef.get("name"));
     }
 }

@@ -3,6 +3,8 @@ kind: Kustomization
 namespace: pricing-stage
 resources:
   - ../../../base/pricing-engine
+patches:
+  - path: config-map.yaml
 images:
   - name: pricing-engine
     newName: 780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab

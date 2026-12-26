@@ -26,5 +26,10 @@ metric labels.
   external secret source.
 - A live SaaS integration is a separate deployment exercise, not assumed by
   unit or integration tests.
+- Grafana Cloud may receive metrics through direct OTLP export in the
+  non-production lab. Keep metrics export disabled until its endpoint and
+  authorization Secret are configured.
+- Grafana authorization tokens remain outside source control and are supplied
+  through a namespace Secret.
 - Datadog credentials remain outside source control and are supplied only to
   the optional local Agent/remote integration.

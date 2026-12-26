@@ -19,7 +19,17 @@ class GrafanaCloudMetricsConfigurationTest {
                     .withInitializer(new ConfigDataApplicationContextInitializer());
 
     @Test
-    void configuresEngineMetricsForGrafanaCloudWithoutEnablingExportByDefault() {
+    void leavesEngineMetricsExportDisabledWithoutExplicitOptIn() {
+        contextRunner.run(context -> {
+            assertNull(context.getStartupFailure());
+            assertEquals(
+                    "false",
+                    context.getEnvironment().getProperty("management.otlp.metrics.export.enabled"));
+        });
+    }
+
+    @Test
+    void mapsGrafanaCloudMetricsConfigurationWhenExplicitlyEnabled() {
         contextRunner.withPropertyValues(
                 "OTEL_METRICS_ENABLED=true",
                 "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=" + OTLP_ENDPOINT,

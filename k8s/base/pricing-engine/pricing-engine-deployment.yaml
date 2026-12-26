@@ -24,6 +24,16 @@ spec:
           ports:
             - name: http
               containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: pricing-engine-config
+          env:
+            - name: GRAFANA_CLOUD_OTLP_AUTHORIZATION
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-cloud-otlp
+                  key: authorization
+                  optional: true
           startupProbe:
             httpGet:
               path: /actuator/health/liveness
