@@ -28,3 +28,4 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0022: Keep observability instrumentation vendor-neutral](0022-vendor-neutral-observability.md)
 - [ADR 0023: Extract a stateless pricing engine service](0023-pricing-engine-service.md)
 - [ADR 0024: Keep Spring Boot after the local Quarkus benchmark](0024-keep-spring-after-quarkus-engine-benchmark.md)
+- [ADR 0025: Keep Kubernetes PostgreSQL for the current lab](0025-keep-postgresql-for-current-lab.md)

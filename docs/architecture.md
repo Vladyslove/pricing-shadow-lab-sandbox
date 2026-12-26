@@ -49,6 +49,9 @@ real orders or customer payments.
 - GraphQL contract: `src/main/resources/schema/pricing.graphqls`.
 - Kafka event contract: `src/main/resources/avro/price-update-event.avsc`.
 - Database schema: Flyway migrations under `src/main/resources/db/migration`.
+- Dev and stage currently run PostgreSQL 16 in Kubernetes with one 5 GiB gp3
+  volume per environment. Aurora is an unapplied Terraform option, not the
+  current database.
 - Price calculation revisions: Hibernate Envers.
 - Immutable calculation inputs and outcomes: audit snapshot tables.
 
