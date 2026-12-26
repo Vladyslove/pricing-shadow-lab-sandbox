@@ -17,7 +17,7 @@ with Docker. AWS image publishing remains a separate, main-branch operation.
 
 - Add a GitHub Actions workflow that runs
   `./gradlew --no-daemon clean check` on pull requests to `main`, pushes to
-  `main`, and pushes to `feature/phase-*` branches.
+  `main`.
 - Use an Ubuntu-hosted runner with Java 21 and the Gradle wrapper. Upload test
   and JaCoCo reports as a seven-day artifact.
 - Grant only `contents: read`; do not use AWS credentials, publish images, or

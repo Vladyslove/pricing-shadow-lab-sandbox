@@ -16,10 +16,14 @@ class GitHubGradleVerificationWorkflowTest {
     @Test
     void verifiesPullRequestsAndMainPushesWithGradleCheck() throws IOException {
         String workflow = readWorkflow();
+        int pushStart = workflow.indexOf("  push:");
+        int permissionsStart = workflow.indexOf("\npermissions:", pushStart);
 
         assertTrue(workflow.contains("pull_request:"));
         assertTrue(workflow.contains("push:"));
-        assertTrue(workflow.contains("branches: [main, 'feature/phase-*']"));
+        assertTrue(pushStart >= 0);
+        assertTrue(permissionsStart > pushStart);
+        assertTrue(workflow.substring(pushStart, permissionsStart).contains("branches: [main]"));
         assertTrue(workflow.contains("./gradlew --no-daemon clean check"));
         assertInstanceOf(Map.class, new Yaml().load(workflow));
     }
