@@ -13,6 +13,9 @@ class DatadogOtlpConfigurationTest {
     private static final String TEST_API_KEY = "test-only-not-a-real-key";
     private static final String TRACE_ENDPOINT = "https://otlp-intake.datadoghq.eu:4318/v1/traces";
     private static final String METRICS_ENDPOINT = "https://otlp.datadoghq.eu/v1/metrics";
+    private static final String GRAFANA_ENDPOINT =
+            "https://otlp-gateway-test.grafana.net/otlp/v1/metrics";
+    private static final String GRAFANA_AUTHORIZATION = "Basic test-only-not-a-real-token";
 
     private final ApplicationContextRunner contextRunner =
             new ApplicationContextRunner()
@@ -43,6 +46,40 @@ class DatadogOtlpConfigurationTest {
                             TEST_API_KEY,
                             environment.getProperty(
                                     "management.otlp.metrics.export.headers.dd-api-key"));
+                });
+    }
+
+    @Test
+    void mapsGrafanaCloudMetricsEndpointAndAuthorizationWithoutEnablingTracing() {
+        contextRunner.withPropertyValues(
+                "OTEL_METRICS_ENABLED=true",
+                "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=" + GRAFANA_ENDPOINT,
+                "GRAFANA_CLOUD_OTLP_AUTHORIZATION=" + GRAFANA_AUTHORIZATION,
+                "OTEL_SERVICE_NAME=pricing-shadow-lab",
+                "OTEL_DEPLOYMENT_ENVIRONMENT=dev").run(context -> {
+                    assertNull(context.getStartupFailure());
+                    Environment environment = context.getEnvironment();
+
+                    assertEquals(
+                            "true",
+                            environment.getProperty("management.otlp.metrics.export.enabled"));
+                    assertEquals(
+                            GRAFANA_ENDPOINT,
+                            environment.getProperty("management.otlp.metrics.export.url"));
+                    assertEquals(
+                            GRAFANA_AUTHORIZATION,
+                            environment.getProperty(
+                                    "management.otlp.metrics.export.headers.authorization"));
+                    assertEquals(
+                            "pricing-shadow-lab",
+                            environment.getProperty("management.metrics.tags.application"));
+                    assertEquals(
+                            "dev",
+                            environment.getProperty("management.metrics.tags.environment"));
+                    assertEquals(
+                            "false",
+                            environment.getProperty(
+                                    "management.opentelemetry.tracing.export.otlp.enabled"));
                 });
     }
 }

@@ -40,6 +40,12 @@ class GitOpsPromotionManifestTest {
 
         assertEquals("dev", devData.get("SPRING_PROFILES_ACTIVE"));
         assertEquals("stage", stageData.get("SPRING_PROFILES_ACTIVE"));
+        assertEquals("pricing-shadow-lab", devData.get("OTEL_SERVICE_NAME"));
+        assertEquals("pricing-shadow-lab", stageData.get("OTEL_SERVICE_NAME"));
+        assertEquals("dev", devData.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
+        assertEquals("stage", stageData.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
+        assertEquals("0.0", devData.get("OTEL_TRACING_SAMPLING_PROBABILITY"));
+        assertEquals("0.0", stageData.get("OTEL_TRACING_SAMPLING_PROBABILITY"));
         assertEquals(
                 "jdbc:postgresql://pricing-postgres:5432/pricing",
                 devData.get("PRICING_DB_URL"));
@@ -48,6 +54,8 @@ class GitOpsPromotionManifestTest {
                 stageData.get("PRICING_DB_URL"));
         assertFalse(devData.containsKey("PRICING_DB_PASSWORD"));
         assertFalse(stageData.containsKey("PRICING_DB_PASSWORD"));
+        assertEquals("false", devData.get("OTEL_METRICS_ENABLED"));
+        assertEquals("false", stageData.get("OTEL_METRICS_ENABLED"));
         assertPublishedImage(devApiOverlay);
         assertPublishedImage(stageApiOverlay);
         assertPublishedEngineImage(devEngineOverlay);
