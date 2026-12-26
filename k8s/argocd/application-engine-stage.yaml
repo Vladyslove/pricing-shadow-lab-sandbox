@@ -4,7 +4,7 @@ metadata:
   name: pricing-engine-stage
   namespace: argocd
 spec:
-  project: default
+  project: pricing-lab-services
   source:
     repoURL: https://github.com/Vladyslove/pricing-shadow-lab-sandbox.git
     targetRevision: main
