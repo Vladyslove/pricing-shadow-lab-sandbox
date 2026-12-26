@@ -178,6 +178,11 @@ class GitOpsPromotionManifestTest {
         assertEquals("k8s/overlays/stage/api", stageSource.get("path"));
         assertEquals("k8s/overlays/dev/engine", devEngineSource.get("path"));
         assertEquals("k8s/overlays/stage/engine", stageEngineSource.get("path"));
+        assertEquals("pricing-lab-services", devSpec.get("project"));
+        assertEquals("pricing-lab-services", stageSpec.get("project"));
+        assertEquals("pricing-lab-services", devEngineSpec.get("project"));
+        assertEquals("pricing-lab-services", stageEngineSpec.get("project"));
+        assertEquals("default", clusterSpec.get("project"));
         assertEquals("pricing-engine-dev", devEngineMetadata.get("name"));
         assertEquals("pricing-engine-stage", stageEngineMetadata.get("name"));
         assertEquals(devDestination.get("namespace"), devEngineDestination.get("namespace"));
@@ -196,6 +201,54 @@ class GitOpsPromotionManifestTest {
                         .containsKey("selfHeal"));
         assertFalse(asMap(stageSpec.get("syncPolicy")).containsKey("automated"));
         assertFalse(asMap(stageEngineSpec.get("syncPolicy")).containsKey("automated"));
+    }
+
+    @Test
+    void serviceAppProjectRestrictsSourcesDestinationsAndClusterResources() throws IOException {
+        Map<?, ?> project = readYaml("k8s/cluster/pricing-lab-services-project.yaml");
+        Map<?, ?> metadata = asMap(project.get("metadata"));
+        Map<?, ?> spec = asMap(project.get("spec"));
+        List<?> sourceRepos = (List<?>) spec.get("sourceRepos");
+        List<?> destinations = (List<?>) spec.get("destinations");
+        List<?> clusterWhitelist = (List<?>) spec.get("clusterResourceWhitelist");
+        List<?> namespaceWhitelist = (List<?>) spec.get("namespaceResourceWhitelist");
+
+        assertEquals("pricing-lab-services", metadata.get("name"));
+        assertEquals("argocd", metadata.get("namespace"));
+        assertEquals(
+                List.of("https://github.com/Vladyslove/pricing-shadow-lab-sandbox.git"),
+                sourceRepos);
+        assertEquals(2, destinations.size());
+        assertDestination(destinations.getFirst(), "pricing-dev");
+        assertDestination(destinations.get(1), "pricing-stage");
+        assertEquals(1, clusterWhitelist.size());
+        assertEquals("", asMap(clusterWhitelist.getFirst()).get("group"));
+        assertEquals("Namespace", asMap(clusterWhitelist.getFirst()).get("kind"));
+        assertTrue(allowsResource(namespaceWhitelist, "", "ConfigMap"));
+        assertTrue(allowsResource(namespaceWhitelist, "", "Service"));
+        assertTrue(allowsResource(namespaceWhitelist, "", "PersistentVolumeClaim"));
+        assertTrue(allowsResource(namespaceWhitelist, "apps", "Deployment"));
+    }
+
+    @Test
+    void clusterOverlayInstallsTheServiceAppProject() throws IOException {
+        Map<?, ?> clusterOverlay = readYaml("k8s/cluster/kustomization.yaml");
+        List<?> resources = (List<?>) clusterOverlay.get("resources");
+
+        assertTrue(resources.contains("pricing-lab-services-project.yaml"));
+    }
+
+    private void assertDestination(Object value, String namespace) {
+        Map<?, ?> destination = asMap(value);
+
+        assertEquals("https://kubernetes.default.svc", destination.get("server"));
+        assertEquals(namespace, destination.get("namespace"));
+    }
+
+    private boolean allowsResource(List<?> whitelist, String group, String kind) {
+        return whitelist.stream().map(this::asMap).anyMatch(
+                resource -> group.equals(resource.get("group"))
+                        && kind.equals(resource.get("kind")));
     }
 
     @Test
