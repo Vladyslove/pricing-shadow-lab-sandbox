@@ -117,5 +117,8 @@ Spring Boot remains the deployed baseline; the Quarkus module is an isolated
 benchmark variant. See
 [ADR 0024](adr/0024-keep-spring-after-quarkus-engine-benchmark.md). ADR 0025
 records the accepted decision to keep Kubernetes PostgreSQL for the current
-lab and defer Aurora provisioning. The next proposed study is a read-only
-compute-cost review, not provisioning.
+lab and defer Aurora provisioning. Phase 45's read-only compute study proposes
+retaining EKS for the current learning runtime; see
+[ADR 0026](adr/0026-keep-eks-for-current-service-runtime.md). No infrastructure
+was provisioned. A minimal local Kafka/outbox exercise remains a later
+investigation.
