@@ -1,6 +1,6 @@
 # ADR 0025: Keep Kubernetes PostgreSQL for the Current Lab
 
-- Status: Proposed; awaiting user confirmation
+- Status: Accepted for the current lab
 - Date: 2026-12-26
 
 ## Context
