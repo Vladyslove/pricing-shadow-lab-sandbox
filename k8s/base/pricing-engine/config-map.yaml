@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pricing-engine-config
+data:
+  OTEL_SERVICE_NAME: pricing-engine
+  OTEL_DEPLOYMENT_ENVIRONMENT: local
+  OTEL_METRICS_ENABLED: "false"

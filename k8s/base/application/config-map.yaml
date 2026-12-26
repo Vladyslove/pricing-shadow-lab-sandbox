@@ -6,5 +6,8 @@ data:
   PRICING_DB_URL: jdbc:postgresql://pricing-postgres:5432/pricing
   PRICING_ENGINE_BASE_URL: http://pricing-engine:8081
   PRICING_KAFKA_ENABLED: "false"
+  OTEL_SERVICE_NAME: pricing-shadow-lab
+  OTEL_DEPLOYMENT_ENVIRONMENT: local
   OTEL_METRICS_ENABLED: "false"
   OTEL_TRACING_ENABLED: "false"
+  OTEL_TRACING_SAMPLING_PROBABILITY: "0.0"

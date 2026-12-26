@@ -153,6 +153,11 @@ stateless pricing engine. This allows independent service sync and rollback
 while keeping one Git repository. See
 [`docs/37_PHASE_INDEPENDENT_ARGO_APPLICATIONS.md`](docs/37_PHASE_INDEPENDENT_ARGO_APPLICATIONS.md).
 
+Grafana Cloud Free can receive application metrics directly over OTLP; no
+collector workload is added to EKS. Export remains disabled until the stack
+endpoint and namespaced authorization Secret are provisioned. See
+[`docs/38_PHASE_GRAFANA_CLOUD_METRICS.md`](docs/38_PHASE_GRAFANA_CLOUD_METRICS.md).
+
 Terraform pull requests run formatting, validation, and mocked tests without
 AWS credentials. A manual workflow dispatch from `main` displays a saved plan
 before an environment-approved apply. See
@@ -169,6 +174,10 @@ Datadog account is optional. For direct remote export, set
 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`,
 `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`, and supply `DD_API_KEY` from an external
 secret source. Both exporters are disabled by default.
+
+The Grafana Cloud metrics exercise uses its own OTLP endpoint and authorization
+Secret; it does not use `DD_API_KEY`. See the phase guide before enabling remote
+metrics export.
 
 ## Optional AWS Exercise
 

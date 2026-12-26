@@ -40,6 +40,12 @@ class GitOpsPromotionManifestTest {
 
         assertEquals("dev", devData.get("SPRING_PROFILES_ACTIVE"));
         assertEquals("stage", stageData.get("SPRING_PROFILES_ACTIVE"));
+        assertEquals("pricing-shadow-lab", devData.get("OTEL_SERVICE_NAME"));
+        assertEquals("pricing-shadow-lab", stageData.get("OTEL_SERVICE_NAME"));
+        assertEquals("dev", devData.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
+        assertEquals("stage", stageData.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
+        assertEquals("0.0", devData.get("OTEL_TRACING_SAMPLING_PROBABILITY"));
+        assertEquals("0.0", stageData.get("OTEL_TRACING_SAMPLING_PROBABILITY"));
         assertEquals(
                 "jdbc:postgresql://pricing-postgres:5432/pricing",
                 devData.get("PRICING_DB_URL"));
@@ -48,6 +54,12 @@ class GitOpsPromotionManifestTest {
                 stageData.get("PRICING_DB_URL"));
         assertFalse(devData.containsKey("PRICING_DB_PASSWORD"));
         assertFalse(stageData.containsKey("PRICING_DB_PASSWORD"));
+        assertEquals("false", devData.get("OTEL_METRICS_ENABLED"));
+        assertEquals("false", stageData.get("OTEL_METRICS_ENABLED"));
+        assertEquals("false", devData.get("OTEL_TRACING_ENABLED"));
+        assertEquals("false", stageData.get("OTEL_TRACING_ENABLED"));
+        assertFalse(devData.containsKey("GRAFANA_CLOUD_OTLP_AUTHORIZATION"));
+        assertFalse(stageData.containsKey("GRAFANA_CLOUD_OTLP_AUTHORIZATION"));
         assertPublishedImage(devApiOverlay);
         assertPublishedImage(stageApiOverlay);
         assertPublishedEngineImage(devEngineOverlay);
@@ -65,6 +77,25 @@ class GitOpsPromotionManifestTest {
 
         assertEquals(List.of("api", "engine"), devOverlay.get("resources"));
         assertEquals(List.of("api", "engine"), stageOverlay.get("resources"));
+    }
+
+    @Test
+    void engineMetricsConfigUsesBoundedEnvironmentTagsAndStaysDisabled() throws IOException {
+        Map<?, ?> baseConfig = readYaml("k8s/base/pricing-engine/config-map.yaml");
+        Map<?, ?> devConfig = readYaml("k8s/overlays/dev/engine/config-map.yaml");
+        Map<?, ?> stageConfig = readYaml("k8s/overlays/stage/engine/config-map.yaml");
+        Map<?, ?> baseData = asMap(baseConfig.get("data"));
+        Map<?, ?> devData = asMap(devConfig.get("data"));
+        Map<?, ?> stageData = asMap(stageConfig.get("data"));
+
+        assertEquals("pricing-engine", baseData.get("OTEL_SERVICE_NAME"));
+        assertEquals("local", baseData.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
+        assertEquals("false", baseData.get("OTEL_METRICS_ENABLED"));
+        assertEquals("dev", devData.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
+        assertEquals("stage", stageData.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
+        assertFalse(baseData.containsKey("GRAFANA_CLOUD_OTLP_AUTHORIZATION"));
+        assertFalse(devData.containsKey("GRAFANA_CLOUD_OTLP_AUTHORIZATION"));
+        assertFalse(stageData.containsKey("GRAFANA_CLOUD_OTLP_AUTHORIZATION"));
     }
 
     @Test

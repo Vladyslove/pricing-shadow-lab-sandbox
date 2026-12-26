@@ -89,7 +89,35 @@ class KubernetesDeploymentManifestTest {
 
         assertEquals("false", data.get("OTEL_METRICS_ENABLED"));
         assertEquals("false", data.get("OTEL_TRACING_ENABLED"));
+        assertEquals("0.0", data.get("OTEL_TRACING_SAMPLING_PROBABILITY"));
+        assertEquals("pricing-shadow-lab", data.get("OTEL_SERVICE_NAME"));
+        assertEquals("local", data.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
         assertFalse(data.containsKey("DD_API_KEY"));
+        assertFalse(data.containsKey("GRAFANA_CLOUD_OTLP_AUTHORIZATION"));
+    }
+
+    @Test
+    void deploymentsReadGrafanaAuthorizationFromAnOptionalSecret() throws IOException {
+        Map<?, ?> apiDeployment =
+                readYaml("k8s/base/application/pricing-shadow-lab-deployment.yaml");
+        Map<?, ?> engineDeployment =
+                readYaml("k8s/base/pricing-engine/pricing-engine-deployment.yaml");
+        Map<?, ?> apiPodSpec =
+                asMap(asMap(asMap(apiDeployment.get("spec")).get("template")).get("spec"));
+        Map<?, ?> enginePodSpec =
+                asMap(asMap(asMap(engineDeployment.get("spec")).get("template")).get("spec"));
+        List<?> apiContainers = (List<?>) apiPodSpec.get("containers");
+        List<?> engineContainers = (List<?>) enginePodSpec.get("containers");
+        Map<?, ?> engineContainer = asMap(engineContainers.getFirst());
+        List<?> engineEnvFrom = (List<?>) engineContainer.get("envFrom");
+
+        assertTrue(
+                ((List<?>) asMap(apiContainers.getFirst()).get("env")).stream()
+                        .anyMatch(this::referencesGrafanaAuthorization));
+        assertTrue(
+                ((List<?>) engineContainer.get("env")).stream()
+                        .anyMatch(this::referencesGrafanaAuthorization));
+        assertTrue(engineEnvFrom.stream().anyMatch(this::referencesEngineConfigMap));
     }
 
     @Test
@@ -158,5 +186,25 @@ class KubernetesDeploymentManifestTest {
         Map<?, ?> valueFrom = asMap(environmentEntry.get("valueFrom"));
         Map<?, ?> secretKeyRef = asMap(valueFrom.get("secretKeyRef"));
         return "pricing-db-credentials".equals(secretKeyRef.get("name"));
+    }
+
+    private boolean referencesGrafanaAuthorization(Object value) {
+        Map<?, ?> environmentEntry = asMap(value);
+        if (!"GRAFANA_CLOUD_OTLP_AUTHORIZATION".equals(environmentEntry.get("name"))) {
+            return false;
+        }
+        Map<?, ?> valueFrom = asMap(environmentEntry.get("valueFrom"));
+        Map<?, ?> secretKeyRef = asMap(valueFrom.get("secretKeyRef"));
+
+        return "grafana-cloud-otlp".equals(secretKeyRef.get("name"))
+                && "authorization".equals(secretKeyRef.get("key"))
+                && Boolean.TRUE.equals(secretKeyRef.get("optional"));
+    }
+
+    private boolean referencesEngineConfigMap(Object value) {
+        Map<?, ?> environmentFrom = asMap(value);
+        Map<?, ?> configMapRef = asMap(environmentFrom.get("configMapRef"));
+
+        return "pricing-engine-config".equals(configMapRef.get("name"));
     }
 }
