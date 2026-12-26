@@ -40,6 +40,15 @@ class PricingEngineResourceTest {
     }
 
     @Test
+    void preservesTaxInclusiveModeInLegacyAudit() {
+        String taxInclusiveOrder = ORDER.replace("\"taxInclusive\":false", "\"taxInclusive\":true");
+
+        given().contentType(ContentType.JSON).body(taxInclusiveOrder).when()
+                .post("/internal/v1/legacy-prices").then().statusCode(200)
+                .body("auditRecord.taxMode", equalTo("TAX_INCLUSIVE"));
+    }
+
+    @Test
     void runsNewAndLegacyCalculationsForShadowComparison() {
         given().contentType(ContentType.JSON).body(ORDER).when()
                 .post("/internal/v1/shadow-comparisons").then().statusCode(200)
@@ -55,10 +64,19 @@ class PricingEngineResourceTest {
     }
 
     @Test
+    void exposesHealthAndPrometheusMetrics() {
+        given().when().get("/q/health/live").then().statusCode(200).body("status", equalTo("UP"));
+        given().when().get("/q/health/ready").then().statusCode(200).body("status", equalTo("UP"));
+        given().when().get("/q/metrics").then().statusCode(200);
+    }
+
+    @Test
     void rejectsInputsOutsideThePricingContract() {
         String invalidOrder = ORDER.replace("\"promoPct\":0", "\"promoPct\":101");
 
         given().contentType(ContentType.JSON).body(invalidOrder).when().post("/internal/v1/prices")
-                .then().statusCode(400);
+                .then().statusCode(400).contentType("application/problem+json")
+                .body("type", equalTo("about:blank")).body("title", equalTo("Bad Request"))
+                .body("status", equalTo(400));
     }
 }

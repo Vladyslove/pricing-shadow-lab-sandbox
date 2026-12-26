@@ -179,11 +179,13 @@ tasks.named('check') {
     dependsOn(':pricing-core:check')
     dependsOn(':workflow-core:check')
     dependsOn(':pricing-engine-service:check')
+    dependsOn(':pricing-engine-quarkus:check')
 }
 
 tasks.named('clean') {
     dependsOn(':pricing-contracts:clean')
     dependsOn(':pricing-core:clean')
     dependsOn(':pricing-engine-service:clean')
+    dependsOn(':pricing-engine-quarkus:clean')
     dependsOn(':workflow-core:clean')
 }

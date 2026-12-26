@@ -103,3 +103,18 @@ production system or client.
 6. **Tooling-neutral observability** — retain OpenTelemetry/Prometheus
    instrumentation and compare hosted Grafana, New Relic, Datadog, and
    CloudWatch using measured volume and account limits. ADR 0022.
+
+## H — Architecture Investigations
+
+These investigations are questions, not approved migrations. Rank them by
+measurable value, cost, and operational fit before adding another runtime,
+database, broker, or service. See
+[`architecture-investigation-roadmap.md`](architecture-investigation-roadmap.md)
+for the current-state inventory, decision criteria, and recommended order.
+
+Phase 43 completed the local Quarkus versus Spring Boot engine comparison.
+Spring Boot remains the deployed baseline; the Quarkus module is an isolated
+benchmark variant. See
+[ADR 0024](adr/0024-keep-spring-after-quarkus-engine-benchmark.md). The next
+proposed study is a read-only PostgreSQL/Aurora and compute-cost review; it
+does not authorize provisioning.

@@ -15,6 +15,11 @@ The pricing runtime has two Spring Boot deployables and separate Java modules:
 - Root Spring Boot service: REST/OpenAPI, GraphQL, PostgreSQL persistence,
   Kafka/Avro, batch reconciliation, and routing orchestration.
 
+`pricing-engine-quarkus` is an experimental local benchmark module for the
+stateless engine only. It is not published or deployed; the running API and
+engine remain the Spring Boot services. The local comparison and decision are
+recorded in [ADR 0024](adr/0024-keep-spring-after-quarkus-engine-benchmark.md).
+
 The persistence service calls the engine and stores its calculation and audit
 snapshot. Batch reconciliation sends stored breakdowns to the engine for diff
 classification. The persistence service depends on `pricing-contracts` and

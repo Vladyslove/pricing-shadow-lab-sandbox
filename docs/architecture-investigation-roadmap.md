@@ -1,0 +1,202 @@
+# Architecture Investigation Roadmap
+
+**Status:** Proposed investigations; no technology migrations are approved by
+this document.
+
+The goal is to improve measurable system qualities without turning the lab
+into a collection of unrelated technologies. Keep the current implementation
+as the control until a bounded experiment shows a clear benefit.
+
+## Verified baseline
+
+- The repository uses Java 21 and Spring Boot 4.2.1. The API/persistence
+  service and stateless pricing engine are separate deployables with
+  independent Argo CD Applications; they share versioned Java contracts.
+- `pricing-engine-quarkus` is a local benchmark-only sibling module. It is not
+  included in image publishing or Kubernetes manifests; Spring Boot remains
+  the deployed engine.
+- PostgreSQL is the current runtime database in the dev and stage Kubernetes
+  environments. The separate `terraform/aurora` module describes private
+  Aurora PostgreSQL Serverless v2 with a 0.5–1 ACU range, but it has not been
+  applied.
+- GraphQL already exists as a schema-first SDL contract with Netflix DGS
+  data fetchers and API tests. This is a review/quality topic, not a request
+  to add GraphQL.
+- Kafka and Avro already exist in the price-update integration. Integration
+  tests use Embedded Kafka; ingestion is disabled by default. No Kafka broker
+  is deployed by the Kubernetes manifests.
+- EKS is the current cloud runtime. The repository does not currently define
+  Lambda or Fargate workloads, and it contains no Go or Python service.
+
+## Decision standard
+
+A new framework, service, database, or compute platform must own a specific
+workload and solve a demonstrated problem. Do not adopt a technology solely
+to increase the number of items on the stack.
+
+Evaluate each candidate against the same workload and record:
+
+| Quality | Evidence to collect |
+| --- | --- |
+| Correctness | Contract compatibility, domain-result parity, and failure behavior |
+| Performance | Throughput, p50/p95/p99 latency, startup time, CPU, and memory |
+| Reliability | Timeout behavior, retries, duplicate delivery, recovery, and failure isolation |
+| Security | Dependency findings, identity, authorization, network exposure, and secret handling |
+| Scalability | Burst handling, concurrency limits, queue age, and time to scale |
+| Operability | Health signals, useful telemetry, debugging effort, and runbook needs |
+| Delivery | Build/test duration, image size, rollout, rollback, and contract evolution |
+| Cost efficiency | Idle, normal, and peak monthly cost plus cost per useful operation |
+| Maintainability | New operational concepts, ownership boundaries, and ecosystem fit |
+
+Define numeric acceptance thresholds from the baseline before running a
+comparison. Use the same contract, input mix, resource limits, and test
+environment. Keep vendor-specific metrics bounded and do not send production
+or personal data to a benchmark.
+
+## Ranked investigation queue
+
+### 1. Establish a baseline and non-functional scorecard
+
+**Purpose:** Describe what the current lab needs before evaluating alternatives.
+
+- Select one representative pricing request and one asynchronous/event flow.
+- Record the current deployment shape, resource requests, available runtime
+  metrics, startup behavior, API latency, failure behavior, and monthly AWS
+  spend by service.
+- Identify target needs for data durability, recovery, traffic variation,
+  security boundaries, and operator effort.
+
+**Deliverable:** A short baseline table and measurable acceptance criteria.
+This is prerequisite work, not a production change.
+
+### 2. Compare Spring Boot and Quarkus on the pricing engine
+
+**Purpose:** Test the user's framework question without porting the whole
+application or changing the live deployment.
+
+- Use the stateless `pricing-engine-service` as the bounded comparison target;
+  keep the persistence service, database, GraphQL, and Kafka out of the first
+  experiment.
+- Preserve the same HTTP contract and pricing results. Compare Spring Boot
+  with Quarkus in JVM mode; treat a native executable as a separate optional
+  experiment.
+- Measure startup-to-ready, steady-state and peak memory, CPU, throughput,
+  p50/p95/p99 latency, image size, build/test time, dependency security, and
+  observability/debugging effort.
+- Run repeated warm and cold tests with equal resource limits. Record the
+  exact machine, JDK, container limits, load profile, and commands.
+
+**Phase 43 result:** The local Quarkus 4.0.2.1 variant preserves the pricing
+HTTP contract and passes the API, health, metrics, and coverage checks. Five
+local runs per runtime used JDK 21.0.10, Gradle 9.9.0, `-Xms64m -Xmx512m`,
+200 warmups, 1,000 measured requests, and concurrency 8 against
+`POST /internal/v1/prices`.
+
+| Measure | Spring Boot 4.2.1 | Quarkus 4.0.2.1 |
+| --- | ---: | ---: |
+| Startup to healthy endpoint | 8.892 s | 3.883 s |
+| Working set after readiness | 219.2 MiB | 139.1 MiB |
+| Median throughput | 593.25 req/s | 708.30 req/s |
+| Median p50 latency | 10.005 ms | 9.342 ms |
+| Median p95 latency | 29.329 ms | 27.303 ms |
+| Median p99 latency | 72.286 ms | 52.280 ms |
+
+The five-run throughput ranges overlapped (439.29–734.42 req/s for Spring;
+490.56–877.39 req/s for Quarkus). Startup and working-set values are single
+samples per runtime. This is a local Windows JVM experiment
+without container CPU/memory limits; it does not establish production
+capacity or cost. The Spring executable JAR was 23,876,728 bytes; the Quarkus
+fast-jar directory was 24,792,714 bytes, so those package sizes are not
+directly comparable.
+
+**Decision:** Keep Spring Boot as the deployed baseline. Retain the Quarkus
+module only as an isolated local experiment; do not publish or deploy it. Its
+startup and working-set results are promising, but the noisy load results and
+absence of container limits, security review, and deployment/rollback testing
+do not justify migrating the live services. Revisit only with a repeatable
+Linux/container comparison tied to a concrete capacity or cost target. See
+[ADR 0024](adr/0024-keep-spring-after-quarkus-engine-benchmark.md).
+
+### 3. Decide whether PostgreSQL should remain in Kubernetes or move to Aurora
+
+**Current position:** PostgreSQL is in the dev/stage Kubernetes environments.
+The Aurora module is optional infrastructure and has not been applied.
+
+- Compare the current database deployment with Aurora PostgreSQL Serverless
+  v2 using the actual region and expected idle/normal/peak usage. The current
+  Terraform module requests 0.5–1 ACU and requires existing private subnets.
+- Compare persistence needs, backups, restore evidence, RPO/RTO, failover,
+  connection limits/pooling, access controls, and ongoing operational work.
+- Include the full database/networking cost in the estimate. Do not treat
+  serverless capacity as automatically free while idle.
+
+**Decision gate:** Keep the current PostgreSQL setup unless durability,
+recovery, or operations justify the measured cost. Review a Terraform plan
+before any Aurora apply; this roadmap authorizes no cloud resources.
+
+### 4. Compare EKS, ECS Fargate, Lambda, and EC2 for each workload
+
+These are different execution models, not a single linear scale:
+
+- **Lambda** fits short, bounded, event-driven work with variable demand. Test
+  cold-start sensitivity, execution limits, database connection management,
+  and retry/idempotency behavior.
+- **ECS Fargate** runs containers without managing EC2 worker nodes. It can
+  host long-lived services or on-demand tasks and is billed for allocated
+  resources over runtime; it is not the same as function-based Lambda.
+- **EKS Fargate** still uses EKS and therefore does not remove the EKS control
+  plane charge. **ECS Fargate** can avoid that control plane when Kubernetes
+  is not a requirement.
+- **EC2** can be more cost-efficient for steady utilization but requires
+  capacity, patching, and host operations. The existing EKS node group is
+  already EC2-backed.
+
+**Decision gate:** Model idle, normal, and peak workloads in the AWS Pricing
+Calculator for the current region. Compare end-to-end cost, latency, scaling,
+security, and failure handling. Do not migrate the API or engine until a
+specific workload profile and rollback plan support it.
+
+### 5. Deepen Kafka experience through a bounded local workflow
+
+Kafka/Avro are already represented in the application and integration tests.
+The next useful question is how they support a durable asynchronous workflow,
+not whether to deploy another broker into EKS.
+
+- Connect a minimal local/test broker to a transactional-outbox or
+  tenant-scoped workflow exercise only after its persistence boundary exists.
+- Exercise schema evolution, duplicate/out-of-order delivery, replay,
+  idempotent consumption, retry/DLQ behavior, and observability.
+- Compare Kafka with SQS for independent work delivery. Prefer Kafka when
+  retained/replayable streams or multiple independent consumers are real
+  requirements; do not force every job through Kafka.
+
+**Decision gate:** Keep the broker local/test-only until the workload,
+operational model, retention needs, and cost are justified.
+
+### 6. Review GraphQL/DGS instead of adding another API stack
+
+GraphQL and DGS already exist. Review the current SDL, query behavior,
+authorization, error shape, DataLoader/N+1 behavior, query depth/complexity
+limits, and schema compatibility. Evaluate another GraphQL implementation
+only if a concrete limitation is found.
+
+### 7. Consider Go or Python only for a justified bounded service
+
+The existing API and pricing engine are Java services. Do not add a Go/Python
+service only to create a polyglot stack. First identify a workload with a
+clear independent scaling, security, performance, or operational boundary.
+
+If one emerges, prototype it locally and use a language-neutral, versioned
+contract such as OpenAPI or Avro rather than sharing Java-only classes. Require
+its own tests, build, dependency scanning, telemetry, deployment, rollback,
+and measured benefit before promoting it to a deployed service.
+
+## Phase boundaries
+
+- Work on one investigation at a time; each ends with a written
+  keep/adopt/defer decision and evidence.
+- An investigation is not an implementation authorization. Accepted ADRs,
+  cost estimates, security review, and rollback plans precede migrations.
+- Keep existing service boundaries, database, and cloud resources unchanged
+  during local experiments.
+- Any AWS apply remains a separately reviewed, approval-gated operation.
