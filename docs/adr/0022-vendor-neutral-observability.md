@@ -27,3 +27,4 @@ telemetry to AWS.
 - Do not add high-cardinality tenant, execution, request, URL, or error-text
   attributes to metric labels.
 - No live observability vendor account is required for local development.
+- The optional Datadog-specific integration was later retired by ADR 0029.

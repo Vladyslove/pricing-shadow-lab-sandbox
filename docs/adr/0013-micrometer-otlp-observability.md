@@ -33,3 +33,5 @@ metric labels.
   through a namespace Secret.
 - Datadog credentials remain outside source control and are supplied only to
   the optional local Agent/remote integration.
+- The Datadog-specific Agent and credential wiring was later retired; see
+  ADR 0029. Micrometer, Prometheus, and OpenTelemetry instrumentation remain.

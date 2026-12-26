@@ -114,9 +114,8 @@ can change, and free tiers still have limits:
 
 | Option | Current published allowance/price | Fit for this lab |
 | --- | --- | --- |
-| Grafana Cloud Free | $0; 10k active metric series/month, 50 GB/month each for logs and traces, 14-day retention | Recommended first hosted backend. Keep ingestion/cardinality within quotas. |
+| Grafana Cloud Free | $0; 10k active metric series/month, 50 GB/month each for logs and traces, 14-day retention | Selected for the metrics-only exercise. Keep ingestion/cardinality within quotas. |
 | New Relic Free | $0; 100 GB/month ingest, one full-platform user, unlimited basic users | Viable alternative for a broad all-in-one UI. Review data retention and feature limits in the account. |
-| Datadog Infrastructure Pro | $15/host/month annual or $18 month-to-month; APM is separately priced at $31/$36 per host | Strong product familiarity but not the default under a small recurring budget. Logs, custom metrics, and spans can add usage charges. |
 | Amazon Managed Grafana | Five-user 90-day free trial; afterward at least one $9/month active editor per workspace, viewers $5/user/month | Convenient AWS IAM integration, but more expensive than Grafana Cloud Free for a solo lab. |
 | CloudWatch | Many AWS service basic metrics are included; detailed metrics, application logs, custom metrics, and queries may be charged | Keep for AWS-native infrastructure signals; cap log retention and inspect usage. |
 
@@ -170,7 +169,6 @@ different hosted products with separate pricing.
 
 - [Grafana Cloud pricing](https://grafana.com/pricing/)
 - [New Relic pricing](https://newrelic.com/pricing)
-- [Datadog pricing](https://www.datadoghq.com/pricing/list/)
 - [Amazon Managed Grafana pricing](https://aws.amazon.com/grafana/pricing/)
 - [AWS EKS pricing](https://aws.amazon.com/eks/pricing/)
 - [AWS SQS pricing](https://aws.amazon.com/sqs/pricing/)

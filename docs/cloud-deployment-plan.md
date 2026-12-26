@@ -18,8 +18,8 @@ The plan is designed to demonstrate:
   Actions using short-lived GitHub OIDC credentials.
 - Deploying Kubernetes manifests through Argo CD with separate development and
   staging promotion paths.
-- Connecting optional OpenTelemetry traces and metrics to Datadog without
-  storing credentials in source control.
+- Sending optional OpenTelemetry metrics to Grafana Cloud through an external
+  authorization Secret.
 - Reviewing service costs, limiting the lifetime of disposable environments,
   and verifying teardown.
 
@@ -295,10 +295,9 @@ installed.
 Keep application instrumentation on Micrometer and OpenTelemetry. Select the
 backend per exercise rather than coupling domain code to one SaaS product.
 
-Grafana Cloud Free is the recommended first hosted dashboard/OTLP exercise;
-New Relic Free is a valid comparison. Datadog remains an optional product
-comparison, not the default deployment. Review current quotas, retention,
-account eligibility, and billing before exporting telemetry.
+Grafana Cloud Free is selected for the metrics-only hosted exercise. Keep
+export disabled until the endpoint and authorization Secret are configured.
+Do not add another hosted backend without a measured need and a new decision.
 
 Start with a small volume of traces and metrics. Keep exporters disabled until
 endpoints and secrets are configured explicitly. Do not enable log forwarding
@@ -350,7 +349,7 @@ After the exercise:
 3. Remove unused public IP addresses, load balancers, NAT gateways, and
    temporary log groups.
 4. Retain only required ECR images and verify lifecycle cleanup.
-5. Review AWS billing and Datadog usage after teardown.
+5. Review AWS billing and Grafana Cloud usage after teardown.
 6. Confirm that no credentials, Terraform state, or generated plans were
    committed.
 
@@ -374,4 +373,3 @@ and region-sensitive cost caveats, see
 
 [eks-lifecycle]: https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
 - [AWS Free Tier and credits](https://aws.amazon.com/free/)
-- [Datadog pricing](https://www.datadoghq.com/pricing/list/)

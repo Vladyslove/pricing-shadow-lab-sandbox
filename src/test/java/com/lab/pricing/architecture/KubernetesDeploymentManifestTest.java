@@ -92,7 +92,6 @@ class KubernetesDeploymentManifestTest {
         assertEquals("0.0", data.get("OTEL_TRACING_SAMPLING_PROBABILITY"));
         assertEquals("pricing-shadow-lab", data.get("OTEL_SERVICE_NAME"));
         assertEquals("local", data.get("OTEL_DEPLOYMENT_ENVIRONMENT"));
-        assertFalse(data.containsKey("DD_API_KEY"));
         assertFalse(data.containsKey("GRAFANA_CLOUD_OTLP_AUTHORIZATION"));
     }
 
@@ -127,7 +126,6 @@ class KubernetesDeploymentManifestTest {
         assertTrue(dockerfile.contains("FROM eclipse-temurin:21-jre"));
         assertTrue(dockerfile.contains("USER 10001:10001"));
         assertTrue(dockerfile.contains("ENTRYPOINT [\"java\""));
-        assertFalse(dockerfile.contains("DD_API_KEY"));
         assertFalse(dockerfile.contains("PRICING_DB_PASSWORD"));
     }
 

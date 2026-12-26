@@ -78,16 +78,16 @@ the other.
 The application exposes health, metrics, and Prometheus endpoints through
 Actuator. Routing creates a Micrometer Observation with a bounded `bucket` tag;
 order identifiers are not metric labels. OTLP tracing is configurable, and
-Grafana Cloud OTLP metrics export and Datadog Agent configuration are optional.
-Remote metrics export is disabled until its endpoint and authorization Secret
-are configured. Workflow telemetry should use bounded status/operation labels;
+Grafana Cloud OTLP metrics export is optional. Remote metrics export is disabled
+until its endpoint and authorization Secret are configured. Workflow telemetry
+should use bounded status/operation labels;
 tenant IDs, idempotency keys, execution IDs, URLs, and free-form failure text
 must not become metric dimensions.
 
 GitLab CI runs Gradle verification and builds both container images. The
 GitHub Actions workflow publishes the persistence and engine images to the
-same ECR repository with distinct immutable tag prefixes. Terraform and the
-Datadog Agent file remain optional learning assets.
+same ECR repository with distinct immutable tag prefixes. Terraform remains an
+optional learning asset.
 
 See [`platform-evolution.md`](platform-evolution.md) for the domain-neutral
 workflow direction, telemetry comparison, and staged cloud roadmap.

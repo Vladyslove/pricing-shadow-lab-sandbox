@@ -150,7 +150,6 @@ Definitions describe this lab; they do not imply production experience.
 | JaCoCo coverage gate | Measures line and branch execution; thresholds apply to selected `pricing-core`, `workflow-core`, and engine classes. |
 | Micrometer Observation | Wraps `pricing.routing` so it can produce a timer metric and trace span. |
 | Low-cardinality metric tag | A tag with a bounded set of values; do not tag per-order identifiers. |
-| Datadog Agent and OpenMetrics | The optional Agent scrapes `/actuator/prometheus` and can receive OTLP; its API key stays outside Compose. |
 
 ## Delivery and Cloud
 

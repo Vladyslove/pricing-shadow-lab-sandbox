@@ -37,7 +37,7 @@ playful placeholder labels. This project is not affiliated with either team.
 - PostgreSQL-backed bucket routing by default, plus version-controlled
   `dev` and `stage` profile flags that apply on application restart.
 - Micrometer observations, Actuator metrics, OTLP tracing configuration, and
-  optional Datadog Agent configuration.
+  optional Grafana Cloud metrics export.
 - Docker and Kubernetes/Kustomize/Argo CD deployment examples, plus a
   cost-bounded Terraform Aurora module.
 
@@ -198,20 +198,13 @@ before an environment-approved apply. See
 [`docs/cloud-deployment-plan.md`](docs/cloud-deployment-plan.md) for the
 one-time OIDC bootstrap, state migration, and GitHub Environment setup.
 
-## Optional Datadog Exercise
+## Observability
 
-`compose.datadog.yml` reads `DD_API_KEY` from the process environment and does
-not contain a key. Configure it only in a local shell or secret manager. The
-application's OTLP and Prometheus endpoints support local inspection; a live
-Datadog account is optional. For direct remote export, set
-`OTEL_TRACING_ENABLED=true`, `OTEL_METRICS_ENABLED=true`,
-`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`,
-`OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`, and supply `DD_API_KEY` from an external
-secret source. Both exporters are disabled by default.
-
-The Grafana Cloud metrics exercise uses its own OTLP endpoint and authorization
-Secret; it does not use `DD_API_KEY`. See the phase guide before enabling remote
-metrics export.
+Actuator exposes local health and Prometheus metrics. Grafana Cloud is the
+selected hosted exercise for metrics-only OTLP export; it remains disabled until
+its endpoint and authorization Secret are configured. See
+[`docs/cloud-deployment-plan.md`](docs/cloud-deployment-plan.md) before enabling
+remote export.
 
 ## Optional AWS Exercise
 

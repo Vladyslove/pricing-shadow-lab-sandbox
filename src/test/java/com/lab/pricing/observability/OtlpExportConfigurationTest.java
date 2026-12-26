@@ -11,8 +11,6 @@ import org.springframework.core.env.Environment;
 class OtlpExportConfigurationTest {
 
     private static final String TEST_API_KEY = "test-only-not-a-real-key";
-    private static final String TRACE_ENDPOINT = "https://otlp-intake.datadoghq.eu:4318/v1/traces";
-    private static final String METRICS_ENDPOINT = "https://otlp.datadoghq.eu/v1/metrics";
     private static final String LOCAL_TRACE_ENDPOINT = "http://otel-collector:4318/v1/traces";
     private static final String LOCAL_METRICS_ENDPOINT = "http://otel-collector:4318/v1/metrics";
     private static final String GRAFANA_ENDPOINT =
@@ -48,34 +46,6 @@ class OtlpExportConfigurationTest {
                     assertEquals(
                             LOCAL_METRICS_ENDPOINT,
                             environment.getProperty("management.otlp.metrics.export.url"));
-                });
-    }
-
-    @Test
-    void mapsExternalDatadogCredentialsAndEndpointsIntoBothOtlpExporters() {
-        contextRunner.withPropertyValues(
-                "DD_API_KEY=" + TEST_API_KEY,
-                "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=" + TRACE_ENDPOINT,
-                "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=" + METRICS_ENDPOINT).run(context -> {
-                    assertNull(context.getStartupFailure());
-                    Environment environment = context.getEnvironment();
-
-                    assertEquals(
-                            TRACE_ENDPOINT,
-                            environment.getProperty(
-                                    "management.opentelemetry.tracing.export.otlp.endpoint"));
-                    assertEquals(
-                            METRICS_ENDPOINT,
-                            environment.getProperty("management.otlp.metrics.export.url"));
-                    assertEquals(
-                            TEST_API_KEY,
-                            environment.getProperty(
-                                    "management.opentelemetry.tracing.export.otlp.headers."
-                                            + "dd-api-key"));
-                    assertEquals(
-                            TEST_API_KEY,
-                            environment.getProperty(
-                                    "management.otlp.metrics.export.headers.dd-api-key"));
                 });
     }
 
