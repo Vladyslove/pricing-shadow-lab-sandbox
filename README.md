@@ -88,6 +88,14 @@ infrastructure gains separate owners, access policies, or release cadence.
 Moving the workflow would require updating its GitHub OIDC trust and repository
 variables, while the existing foundation state can remain in S3.
 
+The GitOps manifests also remain here under `k8s/`. The image-publishing
+workflow filters out Kubernetes-only changes, while each Argo CD Application
+watches its own path on `main`. Changing a ConfigMap or image pin therefore
+does not trigger the automatic Java image build; dev auto-syncs and stage waits
+for manual sync. A separate GitOps repository is worth considering only for
+distinct ownership, access, or approval boundaries. An Argo CD `AppProject` is
+a separate permissions object, not a separate GitHub repository.
+
 ## Build and Tests
 
 Requirements: Java 21 and Docker for Testcontainers-backed integration tests.
