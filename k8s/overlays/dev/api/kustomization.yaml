@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pricing-dev
+resources:
+  - ../../../base/application
+  - ../../../base/postgres
+  - namespace.yaml
+patches:
+  - path: config-map.yaml
+replicas:
+  - name: pricing-shadow-lab
+    count: 1
+images:
+  - name: pricing-shadow-lab
+    newName: 780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab
+    newTag: sha-46ee58523e349420e0a523bff264340945440832

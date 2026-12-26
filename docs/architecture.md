@@ -54,9 +54,16 @@ kill switch from PostgreSQL for each routing decision in a repeatable-read
 transaction. Routing stays in the orchestration service; the pricing engine
 does not own feature flags or database state.
 
-The local Kustomize overlay contains both services. Dev and stage now deploy
-both images through immutable GitOps promotion. Dev auto-syncs; stage remains
-manual-sync after dev health is verified.
+The local, dev, and stage aggregate Kustomize overlays render both services.
+Argo CD instead reconciles separate API and engine paths in each environment.
+The API Application owns PostgreSQL and its namespace; the engine Application
+owns only the stateless pricing engine. Both use immutable image references,
+so either service can be synced or rolled back independently. Dev and local
+auto-sync; stage remains manual-sync after dev health is verified.
+
+The services still share one Git repository and the `pricing-contracts` module.
+Keep their REST contract backward-compatible when promoting one image without
+the other.
 
 ## Observability and Delivery
 

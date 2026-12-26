@@ -33,8 +33,8 @@ class GitOpsPromotionManifestTest {
         Map<?, ?> devEngineOverlay = readYaml("k8s/overlays/dev/engine/kustomization.yaml");
         Map<?, ?> stageApiOverlay = readYaml("k8s/overlays/stage/api/kustomization.yaml");
         Map<?, ?> stageEngineOverlay = readYaml("k8s/overlays/stage/engine/kustomization.yaml");
-        Map<?, ?> devConfig = readYaml("k8s/overlays/dev/config-map.yaml");
-        Map<?, ?> stageConfig = readYaml("k8s/overlays/stage/config-map.yaml");
+        Map<?, ?> devConfig = readYaml("k8s/overlays/dev/api/config-map.yaml");
+        Map<?, ?> stageConfig = readYaml("k8s/overlays/stage/api/config-map.yaml");
         Map<?, ?> devData = asMap(devConfig.get("data"));
         Map<?, ?> stageData = asMap(stageConfig.get("data"));
 
@@ -56,6 +56,15 @@ class GitOpsPromotionManifestTest {
         assertImmutableTag(stageApiOverlay);
         assertImmutableEngineTag(devEngineOverlay);
         assertImmutableEngineTag(stageEngineOverlay);
+    }
+
+    @Test
+    void environmentRootOverlaysAggregateSeparateServiceOverlays() throws IOException {
+        Map<?, ?> devOverlay = readYaml("k8s/overlays/dev/kustomization.yaml");
+        Map<?, ?> stageOverlay = readYaml("k8s/overlays/stage/kustomization.yaml");
+
+        assertEquals(List.of("api", "engine"), devOverlay.get("resources"));
+        assertEquals(List.of("api", "engine"), stageOverlay.get("resources"));
     }
 
     @Test
@@ -81,13 +90,14 @@ class GitOpsPromotionManifestTest {
 
         assertTrue(devApiResources.contains("../../../base/application"));
         assertTrue(devApiResources.contains("../../../base/postgres"));
-        assertTrue(devApiResources.contains("../namespace.yaml"));
+        assertTrue(devApiResources.contains("namespace.yaml"));
         assertFalse(devApiResources.contains("../../../base/pricing-engine"));
         assertTrue(devEngineResources.contains("../../../base/pricing-engine"));
         assertFalse(devEngineResources.contains("../../../base/application"));
         assertFalse(devEngineResources.contains("../../../base/postgres"));
         assertTrue(stageApiResources.contains("../../../base/application"));
         assertTrue(stageApiResources.contains("../../../base/postgres"));
+        assertTrue(stageApiResources.contains("namespace.yaml"));
         assertFalse(stageApiResources.contains("../../../base/pricing-engine"));
         assertTrue(stageEngineResources.contains("../../../base/pricing-engine"));
         assertFalse(stageEngineResources.contains("../../../base/application"));
@@ -122,11 +132,27 @@ class GitOpsPromotionManifestTest {
         Map<?, ?> devEngineSource = asMap(devEngineSpec.get("source"));
         Map<?, ?> stageEngineSource = asMap(stageEngineSpec.get("source"));
         Map<?, ?> clusterSource = asMap(clusterSpec.get("source"));
+        Map<?, ?> devEngineMetadata = asMap(devEngineApplication.get("metadata"));
+        Map<?, ?> stageEngineMetadata = asMap(stageEngineApplication.get("metadata"));
+        Map<?, ?> devDestination = asMap(devSpec.get("destination"));
+        Map<?, ?> devEngineDestination = asMap(devEngineSpec.get("destination"));
+        Map<?, ?> stageDestination = asMap(stageSpec.get("destination"));
+        Map<?, ?> stageEngineDestination = asMap(stageEngineSpec.get("destination"));
+        List<?> devEngineSyncOptions =
+                (List<?>) asMap(devEngineSpec.get("syncPolicy")).get("syncOptions");
+        List<?> stageEngineSyncOptions =
+                (List<?>) asMap(stageEngineSpec.get("syncPolicy")).get("syncOptions");
 
         assertEquals("k8s/overlays/dev/api", devSource.get("path"));
         assertEquals("k8s/overlays/stage/api", stageSource.get("path"));
         assertEquals("k8s/overlays/dev/engine", devEngineSource.get("path"));
         assertEquals("k8s/overlays/stage/engine", stageEngineSource.get("path"));
+        assertEquals("pricing-engine-dev", devEngineMetadata.get("name"));
+        assertEquals("pricing-engine-stage", stageEngineMetadata.get("name"));
+        assertEquals(devDestination.get("namespace"), devEngineDestination.get("namespace"));
+        assertEquals(stageDestination.get("namespace"), stageEngineDestination.get("namespace"));
+        assertEquals(List.of("CreateNamespace=true"), devEngineSyncOptions);
+        assertEquals(List.of("CreateNamespace=true"), stageEngineSyncOptions);
         assertEquals("k8s/cluster", clusterSource.get("path"));
         assertEquals("main", clusterSource.get("targetRevision"));
         assertEquals(

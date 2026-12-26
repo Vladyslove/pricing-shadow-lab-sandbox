@@ -87,9 +87,10 @@ class PricingEngineServiceBoundaryTest {
     void localOverlayContainsTheIndependentEngineWorkload() throws IOException {
         Map<?, ?> overlay = readYaml("k8s/overlays/local/kustomization.yaml");
         List<?> resources = (List<?>) overlay.get("resources");
-        List<?> images = (List<?>) overlay.get("images");
+        Map<?, ?> engineOverlay = readYaml("k8s/overlays/local/engine/kustomization.yaml");
+        List<?> images = (List<?>) engineOverlay.get("images");
 
-        assertTrue(resources.contains("../../base/pricing-engine"));
+        assertEquals(List.of("api", "engine"), resources);
         Map<?, ?> engineImage =
                 images.stream().map(this::asMap)
                         .filter(image -> "pricing-engine".equals(image.get("name"))).findFirst()

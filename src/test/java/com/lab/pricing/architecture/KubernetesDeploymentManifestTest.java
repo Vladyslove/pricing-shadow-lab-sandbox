@@ -67,9 +67,11 @@ class KubernetesDeploymentManifestTest {
 
     @Test
     void localServiceOverlaysUseSeparateBasesAndExplicitImageTags() throws IOException {
+        Map<?, ?> aggregateOverlay = readYaml("k8s/overlays/local/kustomization.yaml");
         Map<?, ?> apiOverlay = readYaml("k8s/overlays/local/api/kustomization.yaml");
         Map<?, ?> engineOverlay = readYaml("k8s/overlays/local/engine/kustomization.yaml");
 
+        assertEquals(List.of("api", "engine"), aggregateOverlay.get("resources"));
         assertEquals(List.of("../../../base"), apiOverlay.get("resources"));
         assertEquals(List.of("../../../base/pricing-engine"), engineOverlay.get("resources"));
         Map<?, ?> image = asMap(((List<?>) apiOverlay.get("images")).getFirst());
