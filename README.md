@@ -27,8 +27,9 @@ playful placeholder labels. This project is not affiliated with either team.
   across the engine and persistence services.
 - A framework-independent `workflow-core` for tenant-scoped workflow identity,
   bucket routing, guarded state transitions, bounded attempts, jittered
-  backoff, and dead-letter outcomes. Workflow persistence and queue adapters
-  are future work.
+  backoff, and dead-letter outcomes. The persistence service also exposes an
+  internal durable workflow intake API with tenant-scoped idempotency and an
+  atomic outbox; delivery adapters remain future work.
 - Explicit decimal rounding, currency handling, tax modes, discounts, FX quotes,
   audit records, and deterministic shadow comparisons.
 - A Spring Boot persistence/orchestration service with REST/OpenAPI, GraphQL,
@@ -149,6 +150,35 @@ engine. The pure-Java CLI demo is available with `.\gradlew.bat :pricing-core:ru
 The price-update outbox is opt-in; when enabled it publishes only successfully
 applied updates to `price-update-applied`. Integration tests use Embedded Kafka
 and Testcontainers PostgreSQL, not an EKS broker.
+
+## Durable Workflow API
+
+The internal `POST /api/workflows` endpoint accepts a versioned JSON envelope:
+
+```json
+{
+  "tenantId": "tenant-1",
+  "idempotencyKey": "request-42",
+  "workflowType": "PRICE_RECALCULATION",
+  "schemaVersion": 1,
+  "payload": {
+    "orderId": "order-42"
+  }
+}
+```
+
+A new submission returns `202 Accepted`. Repeating the same tenant, key,
+workflow type, schema version, and canonical JSON payload returns the original
+execution ID without creating another outbox row. Reusing the key with changed
+content returns `409 Conflict`. Read status with
+`GET /api/workflows/{executionId}?tenantId=tenant-1`; a tenant mismatch returns
+`404 Not Found`.
+
+Execution state and a `WORKFLOW_ACCEPTED` outbox event commit in one PostgreSQL
+transaction. This phase does not publish or process the outbox. The API remains
+`ClusterIP`-only; `tenantId` is a caller-supplied idempotency/data-scope value,
+not an authenticated identity. Do not expose this endpoint publicly without
+authentication and tenant identity from a verified principal.
 
 Never commit credentials, real customer data, database dumps, Terraform state,
 or generated plans.
