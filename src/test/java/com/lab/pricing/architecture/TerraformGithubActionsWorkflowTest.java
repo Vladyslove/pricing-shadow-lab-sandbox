@@ -21,6 +21,7 @@ class TerraformGithubActionsWorkflowTest {
 
         assertTrue(workflow.contains("pull_request:"));
         assertTrue(workflow.contains("terraform fmt -check -recursive"));
+        assertTrue(workflow.contains("-backend=false"));
         assertTrue(workflow.contains("terraform -chdir=\"$module\" validate"));
         assertTrue(workflow.contains("terraform -chdir=\"$module\" test"));
         assertTrue(validateStart >= 0);
