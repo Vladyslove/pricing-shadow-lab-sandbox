@@ -38,6 +38,48 @@ run "ecr_is_immutable_scanned_and_storage_bounded" {
   }
 
   assert {
+    condition = length(
+      jsondecode(aws_ecr_lifecycle_policy.application.policy).rules
+    ) == 2
+    error_message = "ECR retention must use separate tagged and untagged rules."
+  }
+
+  assert {
+    condition = one([
+      for rule in jsondecode(aws_ecr_lifecycle_policy.application.policy).rules :
+      rule.selection.countNumber
+      if rule.selection.tagStatus == "untagged"
+    ]) == 3
+    error_message = "ECR must retain no more than three untagged images."
+  }
+
+  assert {
+    condition = one([
+      for rule in jsondecode(aws_ecr_lifecycle_policy.application.policy).rules :
+      rule.selection.countNumber
+      if rule.selection.tagStatus == "tagged"
+    ]) == 10
+    error_message = "ECR must retain the ten newest tagged images."
+  }
+
+  assert {
+    condition = one([
+      for rule in jsondecode(aws_ecr_lifecycle_policy.application.policy).rules :
+      rule.selection.tagPatternList
+      if rule.selection.tagStatus == "tagged"
+    ]) == ["*"]
+    error_message = "The tagged-image rule must apply to all tags."
+  }
+
+  assert {
+    condition = alltrue([
+      for rule in jsondecode(aws_ecr_lifecycle_policy.application.policy).rules :
+      rule.selection.countType == "imageCountMoreThan"
+    ])
+    error_message = "ECR retention must keep the newest images by count."
+  }
+
+  assert {
     condition     = length(aws_eks_cluster.platform) == 0
     error_message = "The paid EKS control plane must be disabled by default."
   }
