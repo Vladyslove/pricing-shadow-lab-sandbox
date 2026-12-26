@@ -179,6 +179,43 @@ Calculator for the current region. Compare end-to-end cost, latency, scaling,
 security, and failure handling. Do not migrate the API or engine until a
 specific workload profile and rollback plan support it.
 
+**Phase 45 result (read-only):** Retain EKS for the current lab. The cluster
+is active in `eu-north-1`, with one fixed `c7i-flex.large` node and six
+ready pods across dev/stage. The API, engine, and PostgreSQL use resource
+requests of 200m/256Mi, 200m/256Mi, and 100m/256Mi respectively. No traffic
+volume or pod-usage metrics are available.
+
+- Public price-list inputs for `eu-north-1`: EKS standard control plane
+  $0.10/cluster-hour; `c7i-flex.large` Linux on-demand $0.09077/hour; ECS
+  Fargate x86 Linux $0.0445/vCPU-hour and $0.0049/GB-hour.
+- EKS control plane plus one EC2 node is about $139.26/month for compute,
+  before storage, logs, IPs, and data transfer. ADR 0023's broader estimate is
+  about $4.79/day; it is not an actual bill.
+- Moving only the four API/engine tasks to ECS Fargate at the minimum
+  0.25-vCPU/0.5-GB task size is about $39.64/month for task compute. Since
+  PostgreSQL would remain on EKS, this is additive; the existing EKS cluster
+  and worker would still be required. Current PostgreSQL is also exposed only
+  through a Kubernetes `ClusterIP`, so ECS needs a new private connectivity
+  design.
+- EKS Fargate keeps the EKS control-plane charge. Current pod requests and
+  limits differ, while EKS Fargate requires them to match; it adds 256 MiB
+  per pod and rounds to supported task sizes. The current database uses an
+  EBS gp3 PVC; EKS Fargate's persistent-volume path is static EFS, not a
+  drop-in match.
+- An illustrative Lambda profile of 1M invocations/month at 128 MiB and 50 ms
+  is about $0.30 for requests and execution before API Gateway, logs, network,
+  or free-tier/credits. No current traffic profile justifies treating this as
+  a forecast.
+- One `c7i-flex.large` EC2 instance is about $66.26/month for compute, but
+  replacing EKS would give up Kubernetes/Argo and add host-management work.
+
+**Recommendation (pending user confirmation):** Keep EKS for the current
+Kubernetes/Argo learning workload. Do not move only the API/engine to Fargate
+while the database and fixed EKS resources remain. Consider Lambda for a future
+short-lived, asynchronous worker after a real queue/workflow exists. No
+Terraform plan/apply or infrastructure changes were made. See
+[ADR 0026](adr/0026-keep-eks-for-current-service-runtime.md).
+
 ### 5. Deepen Kafka experience through a bounded local workflow
 
 Kafka/Avro are already represented in the application and integration tests.
