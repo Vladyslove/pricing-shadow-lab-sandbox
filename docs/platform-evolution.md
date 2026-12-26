@@ -13,10 +13,17 @@ such as partner integrations, imports, webhook delivery, and reconciliation.
 `workflow-core` remains a pure module until a separate runtime need is
 demonstrated.
 
+The ranked framework, database, compute, broker, API, and language questions
+are tracked in the
+[architecture investigation roadmap](architecture-investigation-roadmap.md).
+Those investigations do not authorize migrations or cloud provisioning.
+
 ## What exists today
 
 - `pricing-engine-service` hosts `pricing-core` and demonstrates exact
   financial arithmetic and shadow comparison.
+- `pricing-engine-quarkus` is a local-only framework benchmark for the
+  stateless engine; it is not published or deployed.
 - The persistence/orchestration Spring Boot service demonstrates
   REST/OpenAPI, GraphQL, PostgreSQL, Kafka/Avro, batch reconciliation, health
   checks, and optional OTLP instrumentation.

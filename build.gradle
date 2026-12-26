@@ -4,6 +4,7 @@ import com.github.spotbugs.snom.Effort
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.2.1'
+    id 'io.quarkus' version '4.0.2.1' apply false
     id 'jacoco'
     id 'checkstyle'
     id 'com.diffplug.spotless' version '8.12.0'
@@ -178,11 +179,13 @@ tasks.named('check') {
     dependsOn(':pricing-core:check')
     dependsOn(':workflow-core:check')
     dependsOn(':pricing-engine-service:check')
+    dependsOn(':pricing-engine-quarkus:check')
 }
 
 tasks.named('clean') {
     dependsOn(':pricing-contracts:clean')
     dependsOn(':pricing-core:clean')
     dependsOn(':pricing-engine-service:clean')
+    dependsOn(':pricing-engine-quarkus:clean')
     dependsOn(':workflow-core:clean')
 }
