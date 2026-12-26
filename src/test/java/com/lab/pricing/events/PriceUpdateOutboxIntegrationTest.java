@@ -23,6 +23,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.ContainerTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
@@ -50,7 +51,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class PriceUpdateOutboxIntegrationTest {
 
-    private static final String OUTBOX_TOPIC = "price-update-applied";
     private static final String GROUP_ID = "price-update-outbox-test-" + UUID.randomUUID();
 
     @Container
@@ -64,6 +64,8 @@ class PriceUpdateOutboxIntegrationTest {
     private PriceUpdateService updateService;
     @Autowired
     private PriceUpdateAvroCodec codec;
+    @Autowired
+    private KafkaTemplate<String, byte[]> kafkaTemplate;
     @Autowired
     private JdbcTemplate jdbcTemplate;
     @Autowired
@@ -94,8 +96,8 @@ class PriceUpdateOutboxIntegrationTest {
         String sku = "outbox-" + UUID.randomUUID();
         PriceUpdateEvent event = event("outbox-event-" + UUID.randomUUID(), sku, "12.34", 2);
 
-        assertEquals(PriceUpdateService.ApplyResult.APPLIED, updateService.apply(event));
-        assertEquals(PriceUpdateService.ApplyResult.STALE_OR_DUPLICATE, updateService.apply(event));
+        kafkaTemplate.send("price-updates", sku, codec.encode(event)).get();
+        kafkaTemplate.send("price-updates", sku, codec.encode(event)).get();
 
         byte[] payload = outboxProbe.poll(Duration.ofSeconds(10));
         assertNotNull(payload);

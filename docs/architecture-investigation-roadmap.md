@@ -230,8 +230,22 @@ not whether to deploy another broker into EKS.
   retained/replayable streams or multiple independent consumers are real
   requirements; do not force every job through Kafka.
 
+**Phase 46 result (local/test only):** The persistence service now writes an
+applied price event to a PostgreSQL outbox in the same transaction as its
+version-guarded upsert. A conditional publisher sends the existing Avro payload
+to a separate `price-update-applied` topic, with leases, bounded exponential
+retry, a database dead-letter state, and explicit replay. The feature flag is
+off by default. Testcontainers PostgreSQL and Embedded Kafka exercise the
+workflow; no Kafka broker, Kubernetes change, Terraform change, or image
+promotion was made.
+
 **Decision gate:** Keep the broker local/test-only until the workload,
 operational model, retention needs, and cost are justified.
+
+**Decision:** Keep this outbox as a local learning slice. Do not add a Kafka
+workload to EKS until a real downstream consumer and its retention, security,
+monitoring, recovery, and cost requirements are defined. See
+[ADR 0027](adr/0027-transactional-price-update-outbox.md).
 
 ### 6. Review GraphQL/DGS instead of adding another API stack
 

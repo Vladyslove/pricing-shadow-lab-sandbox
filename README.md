@@ -138,6 +138,7 @@ PRICING_DB_URL
 PRICING_DB_USER
 PRICING_DB_PASSWORD
 PRICING_KAFKA_ENABLED=false
+PRICING_OUTBOX_ENABLED=false
 PRICING_ENGINE_BASE_URL=http://localhost:8081
 ```
 
@@ -145,6 +146,9 @@ Run the engine with `:pricing-engine-service:bootRun` on port 8081. The
 persistence/orchestration service starts with `.\gradlew.bat bootRun` and still
 requires PostgreSQL. Configure `PRICING_ENGINE_BASE_URL` to point it at the
 engine. The pure-Java CLI demo is available with `.\gradlew.bat :pricing-core:run`.
+The price-update outbox is opt-in; when enabled it publishes only successfully
+applied updates to `price-update-applied`. Integration tests use Embedded Kafka
+and Testcontainers PostgreSQL, not an EKS broker.
 
 Never commit credentials, real customer data, database dumps, Terraform state,
 or generated plans.

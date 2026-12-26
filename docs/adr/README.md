@@ -30,3 +30,4 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0024: Keep Spring Boot after the local Quarkus benchmark](0024-keep-spring-after-quarkus-engine-benchmark.md)
 - [ADR 0025: Keep Kubernetes PostgreSQL for the current lab](0025-keep-postgresql-for-current-lab.md)
 - [ADR 0026: Keep EKS for the current service runtime](0026-keep-eks-for-current-service-runtime.md)
+- [ADR 0027: Publish applied price updates through a transactional outbox](0027-transactional-price-update-outbox.md)

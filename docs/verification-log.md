@@ -758,6 +758,62 @@ dates.
   — **FAILED, 1m 17.184s** because the workflow referenced a repository
   variable with GitHub's reserved `GITHUB_` prefix.
 
+## Phase 46 — Transactional Price-Update Outbox
+
+### Tests-first commit
+
+- Commit: `875d3da53903ac3435b160100a755751daa49efa`
+  (`test: define transactional Kafka outbox behavior`).
+- Added PostgreSQL/Embedded Kafka integration cases for atomic outbox writes,
+  duplicate suppression, bounded retries, dead-lettering, and replay.
+- Expected-red command:
+  `.\gradlew.bat :test --tests com.lab.pricing.events.PriceUpdateOutboxIntegrationTest --tests com.lab.pricing.events.PriceUpdateOutboxDeliveryTest`
+  — **FAILED as expected, 125.69s**; 3 tests failed because the outbox schema
+  and publisher did not exist yet. The first application had no downstream
+  event, the conflicting event did not roll back, and the delivery test could
+  not query the absent outbox table.
+- `.\gradlew.bat :compileTestJava :checkstyleTest :spotlessJavaCheck` —
+  **PASS, 18.63s**. The commit hook also passed Spotless and Checkstyle
+  (Gradle-reported 56s).
+- SpotBugs and JaCoCo coverage verification were not run for this commit.
+  JaCoCo report generation ran as the test task finalizer; the root project
+  has no coverage-verification task.
+
+### Implementation commit
+
+- Commit: this implementation commit,
+  `feat: add transactional price update outbox`.
+- Added a PostgreSQL outbox written in the same transaction as a successful
+  versioned price update. A separately gated scheduled publisher uses leased
+  claims, the existing Avro payload, a stable Kafka key, capped exponential
+  retry, a database dead-letter state, and explicit replay. The flag defaults
+  off; no Kubernetes, Terraform, image-pin, or cloud resources changed.
+- First `.\gradlew.bat clean check --profile` attempt:
+  **FAILED, 353.80s** due to a transient Podman/Testcontainers
+  `NoHttpResponseException` while starting PostgreSQL for the existing
+  `PricingApiIntegrationTest`. The Phase 46 tests passed in that run.
+- `.\gradlew.bat :test --tests com.lab.pricing.persistence.PricingApiIntegrationTest`
+  — **PASS, 99.47s** on isolated retry.
+- `.\gradlew.bat check --profile` — **PASS, 523.78s** wall time
+  (Gradle profile total: 8m42.83s). All 67 tests passed with 0 failures,
+  errors, or skips. The profile reports root `:test` at 4m20.65s and
+  `:jacocoTestReport` at 9.219s; task durations overlap and are not additive.
+- After strengthening the outbox integration test to send through the inbound
+  Kafka listener, outbox, and downstream topic,
+  `.\gradlew.bat :test --tests com.lab.pricing.events.PriceUpdateIntegrationTest --tests com.lab.pricing.events.PriceUpdateOutboxIntegrationTest --tests com.lab.pricing.events.PriceUpdateOutboxDeliveryTest :checkstyleTest :spotlessJavaCheck`
+  — **PASS, 159.25s**; all 6 focused tests passed. The full project check
+  above predates only this test-harness change; production code was unchanged.
+- `.\gradlew.bat :spotbugsMain :spotbugsTest` — **PASS, 32.75s** on the
+  final production and test sources.
+- Spotless, Checkstyle, and SpotBugs passed. JaCoCo reports were generated and
+  the `pricing-core`, `pricing-engine-quarkus`, `pricing-engine-service`, and
+  `workflow-core` coverage-verification gates passed. Root-wide coverage
+  verification is not configured.
+- `git hook run pre-commit` — **PASS, 57.08s**; Spotless and main/test
+  Checkstyle passed.
+- GitHub PR checks were not available at implementation commit time. No image
+  was promoted or deployed.
+
 ### Implementation commit
 
 - Commit: this implementation commit,
