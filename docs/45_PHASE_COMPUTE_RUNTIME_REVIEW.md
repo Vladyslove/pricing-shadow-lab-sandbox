@@ -74,5 +74,4 @@ or credits. This does not predict the current API cost or fit.
 Retain EKS for the current lab. Consider Lambda for a future bounded
 asynchronous worker after a durable queue/workflow exists; compare ECS Fargate
 only as a complete topology that includes PostgreSQL, network access, and
-service discovery. ADR 0026 records this as a proposed decision pending user
-confirmation.
+service discovery. The user accepted this decision in ADR 0026.

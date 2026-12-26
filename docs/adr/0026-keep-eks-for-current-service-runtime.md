@@ -1,6 +1,6 @@
 # ADR 0026: Keep EKS for the Current Service Runtime
 
-- Status: Proposed; awaiting user confirmation
+- Status: Accepted for the current lab
 - Date: 2026-12-26
 
 ## Context

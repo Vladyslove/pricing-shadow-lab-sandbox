@@ -209,11 +209,11 @@ volume or pod-usage metrics are available.
 - One `c7i-flex.large` EC2 instance is about $66.26/month for compute, but
   replacing EKS would give up Kubernetes/Argo and add host-management work.
 
-**Recommendation (pending user confirmation):** Keep EKS for the current
-Kubernetes/Argo learning workload. Do not move only the API/engine to Fargate
-while the database and fixed EKS resources remain. Consider Lambda for a future
-short-lived, asynchronous worker after a real queue/workflow exists. No
-Terraform plan/apply or infrastructure changes were made. See
+**Decision:** Keep EKS for the current Kubernetes/Argo learning workload. Do
+not move only the API/engine to Fargate while the database and fixed EKS
+resources remain. Consider Lambda for a future short-lived, asynchronous
+worker after a real queue/workflow exists. No Terraform plan/apply or
+infrastructure changes were made. See
 [ADR 0026](adr/0026-keep-eks-for-current-service-runtime.md).
 
 ### 5. Deepen Kafka experience through a bounded local workflow
