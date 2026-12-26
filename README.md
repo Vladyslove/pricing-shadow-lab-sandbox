@@ -179,6 +179,9 @@ the API, PostgreSQL, and namespace; the engine Application owns only the
 stateless pricing engine. This allows independent service sync and rollback
 while keeping one Git repository. See
 [`docs/37_PHASE_INDEPENDENT_ARGO_APPLICATIONS.md`](docs/37_PHASE_INDEPENDENT_ARGO_APPLICATIONS.md).
+The cloud service Applications are restricted by the Argo CD `pricing-lab-services`
+AppProject; see
+[`docs/41_PHASE_ARGO_PROJECT_BOUNDARY.md`](docs/41_PHASE_ARGO_PROJECT_BOUNDARY.md).
 
 Grafana Cloud Free can receive application metrics directly over OTLP; no
 collector workload is added to EKS. Export remains disabled until the stack

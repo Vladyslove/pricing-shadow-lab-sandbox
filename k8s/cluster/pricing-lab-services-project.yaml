@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pricing-lab-services
+  namespace: argocd
+spec:
+  description: Restricts service Applications to this repository and the dev/stage namespaces.
+  sourceRepos:
+    - https://github.com/Vladyslove/pricing-shadow-lab-sandbox.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: pricing-dev
+    - server: https://kubernetes.default.svc
+      namespace: pricing-stage
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment

@@ -224,6 +224,7 @@ class GitOpsPromotionManifestTest {
         assertEquals(1, clusterWhitelist.size());
         assertEquals("", asMap(clusterWhitelist.getFirst()).get("group"));
         assertEquals("Namespace", asMap(clusterWhitelist.getFirst()).get("kind"));
+        assertEquals(4, namespaceWhitelist.size());
         assertTrue(allowsResource(namespaceWhitelist, "", "ConfigMap"));
         assertTrue(allowsResource(namespaceWhitelist, "", "Service"));
         assertTrue(allowsResource(namespaceWhitelist, "", "PersistentVolumeClaim"));
