@@ -35,7 +35,9 @@ The plan is designed to demonstrate:
 - `terraform/bootstrap` defines the one-time remote-state bucket, GitHub OIDC
   provider, and separate plan/apply roles. Its first apply requires an existing
   operator AWS session; GitHub cannot create the OIDC trust it needs to
-  authenticate itself.
+  authenticate itself. The bootstrap root uses local state for that first
+  apply, then migrates it to the versioned S3 bucket under
+  `bootstrap/terraform.tfstate`.
 - `terraform/aws-foundation` defines private ECR, the main-branch-scoped image
   publisher role, and an optional short-lived EKS demo runtime. When enabled,
   the EKS option creates a dedicated VPC, two public subnets, an
@@ -47,6 +49,14 @@ The plan is designed to demonstrate:
 - The foundation state uses the S3 backend with native lock files. Its
   Terraform Plan/Apply roles need a one-time permission update through the
   local bootstrap state before they can manage VPC and EKS resources.
+- The bootstrap state has its own S3 key, separate from the foundation state.
+  After the bucket exists, configure the S3 backend and run
+  `terraform init -migrate-state -force-copy` with `key=bootstrap/terraform.tfstate`,
+  `encrypt=true`, and `use_lockfile=true`. Keep the ignored local backup until
+  the remote state has been verified with `terraform state list`.
+- The GitHub Plan/Apply workflow still targets only `aws-foundation`; the
+  bootstrap module is validated with `-backend=false` and is not applied by that
+  workflow.
 - `terraform/aurora` expects an existing VPC and private subnets. Its current
   Serverless v2 minimum capacity is 0.5 ACU; review this setting and regional
   pricing before considering a deployment.

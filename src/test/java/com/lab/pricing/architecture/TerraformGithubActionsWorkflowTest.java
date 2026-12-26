@@ -21,6 +21,7 @@ class TerraformGithubActionsWorkflowTest {
 
         assertTrue(workflow.contains("pull_request:"));
         assertTrue(workflow.contains("terraform fmt -check -recursive"));
+        assertTrue(workflow.contains("-backend=false"));
         assertTrue(workflow.contains("terraform -chdir=\"$module\" validate"));
         assertTrue(workflow.contains("terraform -chdir=\"$module\" test"));
         assertTrue(validateStart >= 0);
@@ -57,6 +58,17 @@ class TerraformGithubActionsWorkflowTest {
         assertFalse(workflow.contains("terraform apply -auto-approve"));
         assertFalse(workflow.contains("AWS_ACCESS_KEY_ID"));
         assertInstanceOf(Map.class, new Yaml().load(workflow));
+    }
+
+    @Test
+    void bootstrapStateUsesASeparateRemoteS3KeyAfterMigration() throws IOException {
+        String bootstrap = Files.readString(Path.of("terraform/bootstrap/versions.tf"));
+        String cloudPlan = Files.readString(Path.of("docs/cloud-deployment-plan.md"));
+
+        assertTrue(bootstrap.contains("backend \"s3\" {}"));
+        assertTrue(cloudPlan.contains("bootstrap/terraform.tfstate"));
+        assertTrue(cloudPlan.contains("terraform init -migrate-state"));
+        assertTrue(cloudPlan.contains("use_lockfile=true"));
     }
 
     private String readWorkflow() throws IOException {

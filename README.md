@@ -82,6 +82,11 @@ Applications; Terraform lives under `terraform/` and uses a dedicated
 GitHub Actions workflow, separate plan/apply roles, and the foundation S3 state
 key `foundation/terraform.tfstate`.
 
+The bootstrap root starts with local state because it creates the state bucket;
+the documented migration moves it to the separate S3 key
+`bootstrap/terraform.tfstate`. The bucket has versioning, encryption, and
+native lock-file support.
+
 The current recommendation is to keep this monorepo for now. A separate
 Terraform repository would add cross-repository coordination; revisit it if
 infrastructure gains separate owners, access policies, or release cadence.
