@@ -156,7 +156,6 @@ Definitions describe this lab; they do not imply production experience.
 
 | Term | Plain-language explanation |
 |---|---|
-| GitLab CI pipeline | `.gitlab-ci.yml` defines verification and image-build stages; Docker-in-Docker requires a compatible runner. |
 | GitHub Actions OIDC | The Terraform and image workflows exchange a short-lived GitHub identity token for AWS role credentials. |
 | GitOps and Argo CD | Argo CD reconciles Kubernetes resources from Git. The dev Application auto-syncs; stage requires manual sync. Install Argo CD after EKS is ready. |
 | Kustomize base and overlay | `k8s/base` holds shared resources; overlays exist for `local`, `dev`, and `stage`. |

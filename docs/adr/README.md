@@ -33,3 +33,4 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0027: Publish applied price updates through a transactional outbox](0027-transactional-price-update-outbox.md)
 - [ADR 0029: Retire the Datadog-specific lab integration](0029-retire-datadog-specific-lab-integration.md)
 - [ADR 0030: Persist tenant-scoped workflow submissions and outbox intent](0030-durable-workflow-api-storage.md)
+- [ADR 0031: Run Gradle verification in GitHub Actions](0031-run-gradle-verification-in-github-actions.md)
