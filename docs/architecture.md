@@ -84,10 +84,9 @@ should use bounded status/operation labels;
 tenant IDs, idempotency keys, execution IDs, URLs, and free-form failure text
 must not become metric dimensions.
 
-GitLab CI runs Gradle verification and builds both container images. The
-GitHub Actions workflow publishes the persistence and engine images to the
-same ECR repository with distinct immutable tag prefixes. Terraform remains an
-optional learning asset.
+GitHub Actions runs Gradle verification on pull requests and publishes the
+persistence and engine images to the same ECR repository with distinct
+immutable tag prefixes. Terraform remains an optional learning asset.
 
 See [`platform-evolution.md`](platform-evolution.md) for the domain-neutral
 workflow direction, telemetry comparison, and staged cloud roadmap.

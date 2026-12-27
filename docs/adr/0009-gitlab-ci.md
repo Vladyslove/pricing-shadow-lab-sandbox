@@ -1,6 +1,6 @@
 # ADR 0009: Make CI the Quality-Gate Entry Point
 
-- Status: Accepted
+- Status: Superseded by ADR 0031
 
 ## Context
 
@@ -21,3 +21,6 @@ Docker-in-Docker so Testcontainers-backed integration tests can run.
 - Docker-in-Docker requires a compatible runner; a rootless builder is an
   alternative when privileged runners are unavailable.
 - The packaging job remains skipped until the container stage adds a Dockerfile.
+- This GitLab-specific pipeline definition was retired after GitHub Actions
+  became the active repository CI provider. ADR 0031 records the current
+  verification workflow; this ADR remains as historical context.

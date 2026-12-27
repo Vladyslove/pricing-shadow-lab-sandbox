@@ -35,8 +35,8 @@ implementation commit; both commits add or update that milestone's ADR.
 
 ## C — Quality, Contracts, and Runtime Control
 
-9. **CI and quality gates** — GitLab pipeline for Java verification and
-   container packaging. ADR 0009.
+9. **CI and quality gates** — GitHub Actions verification and immutable image
+   publishing. ADRs 0009 and 0031.
 10. **OpenAPI** — generated REST description with a contract test. ADR 0010.
 11. **Modular pricing core** — preserve a pure Java module and enforce
     dependency direction. ADR 0011.
