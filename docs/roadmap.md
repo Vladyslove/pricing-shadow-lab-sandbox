@@ -92,6 +92,15 @@ production system or client.
 2. **Durable workflow API and storage** — atomically persist execution state
    and an outbox record; add tenant-scoped uniqueness, payload fingerprints,
    concurrency control, and failure-window tests.
+
+   **Phase 50 result:** Added an internal `ClusterIP`-only intake API with a
+   versioned JSON envelope, canonical payload fingerprints, tenant-scoped
+   idempotency, status lookup, and a transactional `WORKFLOW_ACCEPTED` outbox.
+   Duplicate same-payload submissions return the existing execution; changed
+   content under the same tenant/key conflicts. No worker, publisher,
+   authentication, transport adapter, or deployment change is included.
+   The caller-supplied tenant ID is not an authenticated identity. See ADR 0030.
+
 3. **Transport adapters** — compare SQS for independent work delivery with
    Kafka for retained/replayable event streams; add DLQ and idempotent consumer
    behavior.

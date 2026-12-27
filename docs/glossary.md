@@ -128,7 +128,8 @@ Definitions describe this lab; they do not imply production experience.
 | Rule version | A label identifying the rules used to calculate a price. |
 | Idempotency key | Identifies a repeated request so it does not create duplicate work or side effects. |
 | Full-jitter backoff | Retry delay selected randomly within an exponentially growing, capped window. |
-| Transactional outbox | Stores state changes and outbound intent in one database transaction; planned for durable workflows. |
+| Transactional outbox | Stores workflow state and outbound intent in one database transaction; Phase 50 persists it, while publishing remains future work. |
+| Payload fingerprint | SHA-256 digest of canonical workflow type, schema version, and JSON payload, used to detect idempotency conflicts. |
 
 ## Java, APIs, and Quality
 

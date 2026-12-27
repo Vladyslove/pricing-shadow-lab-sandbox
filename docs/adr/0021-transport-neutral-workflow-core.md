@@ -34,3 +34,6 @@ at-least-once delivery idempotently.
   authorization.
 - The workflow capability remains a module in the persistence service until
   scaling, ownership, security, or availability evidence supports extracting it.
+- Phase 50 adds internal durable intake and outbox persistence in the API
+  service; it does not add a worker, transport publisher, or authentication.
+  See ADR 0030.
