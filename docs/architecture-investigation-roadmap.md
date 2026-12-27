@@ -254,6 +254,24 @@ authorization, error shape, DataLoader/N+1 behavior, query depth/complexity
 limits, and schema compatibility. Evaluate another GraphQL implementation
 only if a concrete limitation is found.
 
+**Phase 47 result:** The schema has one read-only lookup and a small nested
+`Money` value; there are no collections or entity relationships, so DataLoader
+is not currently needed. Existing tests cover the successful response shape
+only. No application-level authentication, explicit GraphQL error mapping,
+query complexity/alias budget, or schema compatibility gate was found. The
+Kubernetes API Service is `ClusterIP`; no public ingress is defined in the
+manifests. Focused Testcontainers tests were skipped because Docker was
+unavailable, so error behavior and runtime authorization were not verified.
+No representative GraphQL workload or performance baseline exists.
+
+**Decision:** Keep DGS and the current schema-first contract; there is no
+measured benefit or concrete limitation supporting a replacement stack.
+Before public exposure or schema growth, add and test authentication and
+authorization, safe error mapping, query/alias budgets, and schema
+compatibility checks. Add DataLoader only if relationship lookups require it.
+This review makes no runtime or deployment changes. See
+[ADR 0028](adr/0028-keep-dgs-for-current-graphql-contract.md).
+
 ### 7. Consider Go or Python only for a justified bounded service
 
 The existing API and pricing engine are Java services. Do not add a Go/Python
