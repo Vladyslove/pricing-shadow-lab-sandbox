@@ -121,12 +121,13 @@ Spotless, SpotBugs, and JaCoCo coverage verification for `pricing-core`,
 `workflow-core`, and `pricing-engine-service`. PostgreSQL/Kafka integration
 tests use Testcontainers.
 
-## GitLab CI
+## GitHub Actions Gradle Verification
 
-`.gitlab-ci.yml` runs `clean check`, publishes test/coverage reports, and builds
-both service images. Its Docker-in-Docker service requires a GitLab runner that
-permits privileged Docker services; if the selected runner does not, configure
-a rootless builder instead.
+`.github/workflows/gradle-verify.yml` runs `./gradlew --no-daemon clean check`
+on pull requests targeting `main` and pushes to `main`. The Ubuntu runner
+provides Docker for Testcontainers; Java test and JaCoCo reports are uploaded
+as a short-lived artifact. This validation job has read-only repository
+permissions and does not publish images or use AWS credentials.
 
 ## Local Application Configuration
 
