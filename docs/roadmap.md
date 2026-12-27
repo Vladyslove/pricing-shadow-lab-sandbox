@@ -104,6 +104,18 @@ production system or client.
 3. **Transport adapters** — compare SQS for independent work delivery with
    Kafka for retained/replayable event streams; add DLQ and idempotent consumer
    behavior.
+
+   **Phase 52 result:** Selected SQS Standard for independent workflow jobs;
+   Kafka remains the price-update event stream. The optional SQS adapter
+   publishes the workflow outbox at least once, runs the
+   `PRICE_RECALCULATION` handler, and records completion plus an inbox event ID
+   atomically with the price result. Duplicate delivery does not persist the
+   calculation twice. Handler failures use bounded retries/visibility and
+   SQS redrive; the worker marks terminal executions dead-lettered while the
+   SQS DLQ retains the message. An internal service can replay publisher
+   failures held in the PostgreSQL outbox. Tests use LocalStack and PostgreSQL
+   Testcontainers; no AWS resources or deployment were changed. See ADR 0032.
+
 4. **Operations and telemetry** — queue-age and workflow SLOs, bounded metrics,
    sampled traces, dashboards, runbooks, and cost-aware failure exercises.
 5. **AWS/GitOps deployment** — add only the VPC/worker/networking needed for

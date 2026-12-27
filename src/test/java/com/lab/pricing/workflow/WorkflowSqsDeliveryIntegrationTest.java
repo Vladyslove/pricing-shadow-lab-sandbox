@@ -2,12 +2,15 @@ package com.lab.pricing.workflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lab.pricing.api.PricingCalculationResult;
@@ -58,9 +61,12 @@ import tools.jackson.databind.ObjectMapper;
         properties = {
                 "pricing.workflow.sqs.enabled=true",
                 "pricing.workflow.sqs.poll-interval-ms=50",
-                "pricing.workflow.sqs.visibility-timeout-seconds=1",
-                "pricing.workflow.sqs.max-receive-count=3",
+                "pricing.workflow.sqs.visibility-timeout-seconds=15",
+                "pricing.workflow.sqs.retry-base-delay-ms=1",
+                "pricing.workflow.sqs.retry-max-delay-ms=10",
                 "pricing.workflow.sqs.max-messages=5",
+                "pricing.workflow.sqs.access-key=test",
+                "pricing.workflow.sqs.secret-key=test",
                 "pricing.kafka.enabled=false",
                 "pricing.outbox.enabled=false"})
 @AutoConfigureMockMvc
@@ -88,6 +94,8 @@ class WorkflowSqsDeliveryIntegrationTest {
     private ObjectMapper objectMapper;
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private WorkflowOutboxReplayService outboxReplayService;
     @MockitoBean
     private PricingEngineClient pricingEngineClient;
 
@@ -101,9 +109,6 @@ class WorkflowSqsDeliveryIntegrationTest {
                 () -> SQS.getEndpointOverride(LocalStackContainer.Service.SQS).toString());
         registry.add("pricing.workflow.sqs.region", SQS::getRegion);
         registry.add("pricing.workflow.sqs.queue-url", () -> queues().workQueueUrl());
-        registry.add(
-                "pricing.workflow.sqs.dead-letter-queue-url",
-                () -> queues().deadLetterQueueUrl());
     }
 
     @Test
@@ -114,10 +119,28 @@ class WorkflowSqsDeliveryIntegrationTest {
 
         JsonNode accepted = submit("tenant-sqs", "sqs-request", order);
         UUID executionId = UUID.fromString(accepted.path("executionId").asText());
+        JsonNode event = objectMapper.readTree(outboxPayload(executionId));
+        String storedFingerprint =
+                jdbcTemplate.queryForObject(
+                        "SELECT payload_fingerprint FROM workflow_execution WHERE execution_id = ?",
+                        String.class,
+                        executionId);
+        assertEquals(storedFingerprint, event.path("payloadFingerprint").asText());
+        assertEquals(
+                storedFingerprint,
+                new WorkflowPayloadFingerprint(objectMapper).canonicalize(
+                        event.path("workflowType").asText(),
+                        event.path("schemaVersion").asInt(),
+                        event.path("payload")).fingerprint());
         awaitStatus(executionId, "SUCCEEDED");
 
-        UUID resultId = resultId(executionId);
+        UUID resultId = resultReference(executionId);
         assertNotNull(resultId);
+        mockMvc.perform(
+                get("/api/workflows/{executionId}", executionId)
+                        .queryParam("tenantId", "tenant-sqs"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"))
+                .andExpect(jsonPath("$.resultReference").value(resultId.toString()));
         assertEquals(1, countForOrder("sqs-order"));
         assertEquals(1, inboxCount(executionId));
         assertEquals("PUBLISHED", outboxStatus(executionId));
@@ -126,6 +149,18 @@ class WorkflowSqsDeliveryIntegrationTest {
         sqsClient().sendMessage(
                 SendMessageRequest.builder().queueUrl(queues().workQueueUrl())
                         .messageBody(outboxPayload).build());
+        awaitQueueDrain(queues().workQueueUrl());
+
+        UUID eventId =
+                UUID.fromString(objectMapper.readTree(outboxPayload).path("eventId").asText());
+        jdbcTemplate.update("""
+                UPDATE workflow_outbox
+                SET status = 'DEAD_LETTERED', attempt_count = 3,
+                    published_at = NULL, last_error = 'SQS_SEND_FAILED'
+                WHERE event_id = ?
+                """, eventId);
+        assertTrue(outboxReplayService.replay(eventId));
+        awaitOutboxStatus(executionId, "PUBLISHED");
         awaitQueueDrain(queues().workQueueUrl());
 
         assertEquals(1, countForOrder("sqs-order"));
@@ -143,10 +178,10 @@ class WorkflowSqsDeliveryIntegrationTest {
         UUID executionId = UUID.fromString(accepted.path("executionId").asText());
         awaitStatus(executionId, "DEAD_LETTERED");
 
-        assertEquals("DELIVERY_EXHAUSTED", failureCode(executionId));
+        assertEquals("WORKFLOW_HANDLER_FAILED", failureCode(executionId));
         assertEquals(0, inboxCount(executionId));
         assertEquals(0, countForOrder("sqs-failure-order"));
-        awaitQueueDrain(queues().deadLetterQueueUrl());
+        awaitApproximateMessages(queues().deadLetterQueueUrl(), 1);
     }
 
     private JsonNode submit(String tenantId, String idempotencyKey, OrderContext order)
@@ -187,13 +222,32 @@ class WorkflowSqsDeliveryIntegrationTest {
     }
 
     private void awaitStatus(UUID executionId, String expected) {
-        Awaitility.await().atMost(Duration.ofSeconds(30))
-                .untilAsserted(() -> assertEquals(expected, workflowStatus(executionId)));
+        Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(
+                () -> assertEquals(
+                        expected,
+                        workflowStatus(executionId),
+                        () -> "failureCode=" + failureCode(executionId) + ", outbox="
+                                + outboxStatus(executionId) + ", attempts="
+                                + outboxAttempts(executionId) + ", visible="
+                                + approximateMessages(queues().workQueueUrl()) + ", inFlight="
+                                + approximateNotVisibleMessages(queues().workQueueUrl())));
     }
 
     private void awaitQueueDrain(String queueUrl) {
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertEquals(0, approximateMessages(queueUrl));
+            assertEquals(0, approximateNotVisibleMessages(queueUrl));
+        });
+    }
+
+    private void awaitOutboxStatus(UUID executionId, String expected) {
         Awaitility.await().atMost(Duration.ofSeconds(10))
-                .untilAsserted(() -> assertEquals(0, approximateMessages(queueUrl)));
+                .untilAsserted(() -> assertEquals(expected, outboxStatus(executionId)));
+    }
+
+    private void awaitApproximateMessages(String queueUrl, int expectedCount) {
+        Awaitility.await().atMost(Duration.ofSeconds(30))
+                .untilAsserted(() -> assertEquals(expectedCount, approximateMessages(queueUrl)));
     }
 
     private String workflowStatus(UUID executionId) {
@@ -210,9 +264,9 @@ class WorkflowSqsDeliveryIntegrationTest {
                 executionId);
     }
 
-    private UUID resultId(UUID executionId) {
+    private UUID resultReference(UUID executionId) {
         return jdbcTemplate.queryForObject(
-                "SELECT result_calculation_id FROM workflow_execution WHERE execution_id = ?",
+                "SELECT result_reference FROM workflow_execution WHERE execution_id = ?",
                 UUID.class,
                 executionId);
     }
@@ -221,6 +275,13 @@ class WorkflowSqsDeliveryIntegrationTest {
         return jdbcTemplate.queryForObject(
                 "SELECT status FROM workflow_outbox WHERE execution_id = ?",
                 String.class,
+                executionId);
+    }
+
+    private int outboxAttempts(UUID executionId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT attempt_count FROM workflow_outbox WHERE execution_id = ?",
+                Integer.class,
                 executionId);
     }
 
@@ -246,14 +307,22 @@ class WorkflowSqsDeliveryIntegrationTest {
     }
 
     private int approximateMessages(String queueUrl) {
+        return queueAttributeCount(queueUrl, QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES);
+    }
+
+    private int approximateNotVisibleMessages(String queueUrl) {
+        return queueAttributeCount(
+                queueUrl,
+                QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES_NOT_VISIBLE);
+    }
+
+    private int queueAttributeCount(String queueUrl, QueueAttributeName attributeName) {
         return Integer.parseInt(
                 sqsClient()
                         .getQueueAttributes(
                                 GetQueueAttributesRequest.builder().queueUrl(queueUrl)
-                                        .attributeNames(
-                                                QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES)
-                                        .build())
-                        .attributes().get(QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES));
+                                        .attributeNames(attributeName).build())
+                        .attributes().get(attributeName));
     }
 
     private static synchronized QueueUrls queues() {
@@ -271,7 +340,7 @@ class WorkflowSqsDeliveryIntegrationTest {
                                         .attributeNames(QueueAttributeName.QUEUE_ARN).build())
                                 .attributes().get(QueueAttributeName.QUEUE_ARN);
                 String redrivePolicy =
-                        "{\"deadLetterTargetArn\":\"%s\",\"maxReceiveCount\":\"3\"}"
+                        "{\"deadLetterTargetArn\":\"%s\",\"maxReceiveCount\":\"5\"}"
                                 .formatted(deadLetterArn);
                 String workUrl =
                         client.createQueue(

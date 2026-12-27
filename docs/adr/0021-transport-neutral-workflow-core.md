@@ -29,11 +29,11 @@ at-least-once delivery idempotently.
   theme.
 - SQS, Kafka, HTTP callbacks, and batch execution can share the same tested
   workflow lifecycle without making the domain core transport-aware.
-- The current module is an in-memory immutable model only; it does not promise
-  durable idempotency, scheduling, leases, queue delivery, or multi-tenant
-  authorization.
+- The module itself remains an in-memory immutable model; persistence and
+  transport adapters live in the orchestration service, not in this core.
+- The workflow capability does not provide multi-tenant authorization.
 - The workflow capability remains a module in the persistence service until
   scaling, ownership, security, or availability evidence supports extracting it.
-- Phase 50 adds internal durable intake and outbox persistence in the API
-  service; it does not add a worker, transport publisher, or authentication.
-  See ADR 0030.
+- Phase 50 adds internal durable intake/outbox persistence and Phase 52 adds an
+  optional SQS adapter; neither adds authentication or a deployed worker.
+  See ADRs 0030 and 0032.

@@ -141,6 +141,8 @@ dependencies {
     implementation 'org.flywaydb:flyway-database-postgresql'
     implementation 'com.netflix.graphql.dgs:graphql-dgs-spring-graphql-starter'
     implementation 'org.apache.avro:avro:1.12.0'
+    implementation platform('software.amazon.awssdk:bom:2.31.54')
+    implementation 'software.amazon.awssdk:sqs'
     runtimeOnly 'org.postgresql:postgresql'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -155,8 +157,6 @@ dependencies {
     testImplementation 'org.testcontainers:junit-jupiter'
     testImplementation 'org.testcontainers:localstack'
     testImplementation 'org.testcontainers:postgresql'
-    testImplementation platform('software.amazon.awssdk:bom:2.31.54')
-    testImplementation 'software.amazon.awssdk:sqs'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
