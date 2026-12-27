@@ -2,7 +2,7 @@
 build/
 .idea/
 *.iml
-.local-instructions/
+.local-docs/
 **/.terraform/
 *.tfstate
 *.tfstate.*
