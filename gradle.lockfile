@@ -1,6 +1,7 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :dependencies --write-locks
 at.yawk.lz4:lz4-java:1.11.4=productionRuntimeClasspath,runtimeClasspath,testRuntimeClasspath
 biz.aQute.bnd:biz.aQute.bnd.annotation:7.1.0=compileClasspath,testCompileClasspath
 ch.qos.logback:logback-classic:1.6.8=compileClasspath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
@@ -384,6 +385,7 @@ org.springframework:spring-websocket:7.1.1=productionRuntimeClasspath,runtimeCla
 org.testcontainers:database-commons:1.21.3=testCompileClasspath,testRuntimeClasspath
 org.testcontainers:jdbc:1.21.3=testCompileClasspath,testRuntimeClasspath
 org.testcontainers:junit-jupiter:1.21.3=testCompileClasspath,testRuntimeClasspath
+org.testcontainers:localstack:1.21.3=testCompileClasspath
 org.testcontainers:postgresql:1.21.3=testCompileClasspath,testRuntimeClasspath
 org.testcontainers:testcontainers-bom:1.21.3=testCompileClasspath,testRuntimeClasspath
 org.testcontainers:testcontainers:2.0.5=testCompileClasspath,testRuntimeClasspath
@@ -394,6 +396,32 @@ org.xmlresolver:xmlresolver:5.2.2=checkstyle
 org.xmlresolver:xmlresolver:5.3.3=spotbugs
 org.xmlunit:xmlunit-core:2.14.0=testCompileClasspath,testRuntimeClasspath
 org.yaml:snakeyaml:2.7=compileClasspath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+software.amazon.awssdk:annotations:2.31.54=testCompileClasspath
+software.amazon.awssdk:auth:2.31.54=testCompileClasspath
+software.amazon.awssdk:aws-core:2.31.54=testCompileClasspath
+software.amazon.awssdk:aws-json-protocol:2.31.54=testCompileClasspath
+software.amazon.awssdk:bom:2.31.54=testCompileClasspath
+software.amazon.awssdk:checksums-spi:2.31.54=testCompileClasspath
+software.amazon.awssdk:checksums:2.31.54=testCompileClasspath
+software.amazon.awssdk:endpoints-spi:2.31.54=testCompileClasspath
+software.amazon.awssdk:http-auth-aws-eventstream:2.31.54=testCompileClasspath
+software.amazon.awssdk:http-auth-aws:2.31.54=testCompileClasspath
+software.amazon.awssdk:http-auth-spi:2.31.54=testCompileClasspath
+software.amazon.awssdk:http-auth:2.31.54=testCompileClasspath
+software.amazon.awssdk:http-client-spi:2.31.54=testCompileClasspath
+software.amazon.awssdk:identity-spi:2.31.54=testCompileClasspath
+software.amazon.awssdk:json-utils:2.31.54=testCompileClasspath
+software.amazon.awssdk:metrics-spi:2.31.54=testCompileClasspath
+software.amazon.awssdk:profiles:2.31.54=testCompileClasspath
+software.amazon.awssdk:protocol-core:2.31.54=testCompileClasspath
+software.amazon.awssdk:regions:2.31.54=testCompileClasspath
+software.amazon.awssdk:retries-spi:2.31.54=testCompileClasspath
+software.amazon.awssdk:retries:2.31.54=testCompileClasspath
+software.amazon.awssdk:sdk-core:2.31.54=testCompileClasspath
+software.amazon.awssdk:sqs:2.31.54=testCompileClasspath
+software.amazon.awssdk:third-party-jackson-core:2.31.54=testCompileClasspath
+software.amazon.awssdk:utils:2.31.54=testCompileClasspath
+software.amazon.eventstream:eventstream:1.0.1=testCompileClasspath
 tools.jackson.core:jackson-core:3.2.3=compileClasspath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 tools.jackson.core:jackson-databind:3.2.3=compileClasspath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 tools.jackson.dataformat:jackson-dataformat-yaml:3.2.3=compileClasspath,productionRuntimeClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
