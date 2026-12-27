@@ -32,6 +32,7 @@ class GitHubGradleVerificationWorkflowTest {
     void runsWithJava21AndReadOnlyPermissionsAndUploadsReports() throws IOException {
         String workflow = readWorkflow();
 
+        assertFalse(Files.exists(Path.of(".gitlab-ci.yml")));
         assertTrue(workflow.contains("java-version: '21'"));
         assertTrue(workflow.contains("permissions:"));
         assertTrue(workflow.contains("contents: read"));
