@@ -130,6 +130,8 @@ Definitions describe this lab; they do not imply production experience.
 | Full-jitter backoff | Retry delay selected randomly within an exponentially growing, capped window. |
 | Transactional outbox | Stores workflow state and outbound intent in one database transaction; Phase 50 persists it, while publishing remains future work. |
 | Payload fingerprint | SHA-256 digest of canonical workflow type, schema version, and JSON payload, used to detect idempotency conflicts. |
+| Inbox idempotency | Records a stable event ID in the same transaction as workflow completion and its price result, preventing duplicate SQS delivery from repeating persistence. |
+| SQS dead-letter queue | A separately configured queue that receives workflow messages after the source queue exhausts its redrive attempts; it is not the PostgreSQL outbox dead-letter state. |
 
 ## Java, APIs, and Quality
 

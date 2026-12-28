@@ -90,6 +90,14 @@ duplicate delivery, stale retry, and concurrent claims.
 Choose a transport per delivery and replay requirement rather than forcing every
 use case through one broker.
 
+**Phase 52 result:** SQS Standard is selected for independent workflow jobs.
+The persistence service has an optional, disabled-by-default publisher and
+worker for `PRICE_RECALCULATION`; Kafka remains the price-update event stream.
+The worker is at-least-once and uses a database inbox keyed by stable event ID.
+LocalStack and PostgreSQL Testcontainers cover successful handling, duplicate
+delivery, handler retry, and DLQ redrive. No AWS queues, IAM roles, or deployed
+workloads were created. See ADR 0032.
+
 ### 4. Observability
 
 Keep application instrumentation vendor-neutral with OpenTelemetry and export

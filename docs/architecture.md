@@ -24,14 +24,22 @@ recorded in [ADR 0024](adr/0024-keep-spring-after-quarkus-engine-benchmark.md).
 The persistence service calls the engine and stores its calculation and audit
 snapshot. Batch reconciliation sends stored breakdowns to the engine for diff
 classification. The persistence service depends on `pricing-contracts` and
-`workflow-core`, not on `pricing-core`. Durable workflow submission and atomic
-outbox storage live in the persistence service; transport adapters and workers
-remain future work. ArchUnit protects the pricing package boundaries.
+`workflow-core`, not on `pricing-core`. Durable workflow submission, atomic
+outbox storage, and the optional SQS worker live in the persistence service.
+Kafka remains the price-update event stream. ArchUnit protects the pricing
+package boundaries.
 
 The workflow intake API uses explicit tenant IDs for internal lab idempotency
 and status scoping. It does not authenticate callers; the API remains behind
 the Kubernetes `ClusterIP` Service. Public exposure requires tenant identity
 from a verified authentication principal.
+
+The workflow SQS adapter is disabled by default. It leases outbox rows, sends
+versioned JSON events at least once, and uses an inbox event-ID key to make
+handler persistence idempotent. `PRICE_RECALCULATION` is the first handler.
+Handler failures use SQS visibility and the queue's redrive policy; provision a
+Standard queue and DLQ with `maxReceiveCount=5` before enabling a non-local
+environment. No queue or IAM resource is provisioned by this repository phase.
 
 ## Price Calculation Path
 

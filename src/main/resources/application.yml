@@ -40,6 +40,19 @@ pricing:
     retry-max-delay-ms: ${PRICING_OUTBOX_RETRY_MAX_DELAY_MS:60000}
     lease-duration-seconds: ${PRICING_OUTBOX_LEASE_DURATION_SECONDS:30}
     send-timeout-seconds: ${PRICING_OUTBOX_SEND_TIMEOUT_SECONDS:10}
+  workflow:
+    sqs:
+      enabled: ${PRICING_WORKFLOW_SQS_ENABLED:false}
+      region: ${AWS_REGION:eu-north-1}
+      queue-url: ${PRICING_WORKFLOW_SQS_QUEUE_URL:}
+      endpoint: ${PRICING_WORKFLOW_SQS_ENDPOINT:}
+      poll-interval-ms: ${PRICING_WORKFLOW_SQS_POLL_INTERVAL_MS:1000}
+      visibility-timeout-seconds: ${PRICING_WORKFLOW_SQS_VISIBILITY_TIMEOUT_SECONDS:60}
+      max-messages: ${PRICING_WORKFLOW_SQS_MAX_MESSAGES:10}
+      publisher-max-attempts: ${PRICING_WORKFLOW_SQS_PUBLISHER_MAX_ATTEMPTS:5}
+      retry-base-delay-ms: ${PRICING_WORKFLOW_SQS_RETRY_BASE_DELAY_MS:1000}
+      retry-max-delay-ms: ${PRICING_WORKFLOW_SQS_RETRY_MAX_DELAY_MS:60000}
+      lease-duration-seconds: ${PRICING_WORKFLOW_SQS_LEASE_DURATION_SECONDS:30}
 management:
   endpoints:
     web:

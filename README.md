@@ -142,6 +142,7 @@ PRICING_DB_PASSWORD
 PRICING_KAFKA_ENABLED=false
 PRICING_OUTBOX_ENABLED=false
 PRICING_ENGINE_BASE_URL=http://localhost:8081
+PRICING_WORKFLOW_SQS_ENABLED=false
 ```
 
 Run the engine with `:pricing-engine-service:bootRun` on port 8081. The
@@ -176,7 +177,24 @@ content returns `409 Conflict`. Read status with
 `404 Not Found`.
 
 Execution state and a `WORKFLOW_ACCEPTED` outbox event commit in one PostgreSQL
-transaction. This phase does not publish or process the outbox. The API remains
+transaction. When `PRICING_WORKFLOW_SQS_ENABLED=true`, the outbox publisher
+sends the event to the configured SQS Standard queue. The worker handles
+`PRICE_RECALCULATION` by calling the pricing engine, persisting the result, and
+marking the execution `SUCCEEDED` in one database transaction. A database inbox
+keyed by event ID prevents duplicate SQS deliveries from persisting the result
+twice.
+
+Handler failures are retried with bounded jittered delay through SQS message
+visibility. Configure the queue's redrive policy with `maxReceiveCount=5` and a
+dead-letter queue; the worker marks an execution dead-lettered on its terminal
+attempt and leaves the message for SQS to move to the DLQ. The outbox publisher
+has its own bounded retry and a database dead-letter/replay service. Queue URLs
+are supplied through `PRICING_WORKFLOW_SQS_QUEUE_URL`; no AWS queue is created
+by the application or this lab phase. Local integration tests use a temporary
+LocalStack SQS emulator, not AWS.
+
+SQS transport is off by default and has no EKS wiring. Kafka remains the
+price-update event stream and is not used for workflow jobs. The API remains
 `ClusterIP`-only; `tenantId` is a caller-supplied idempotency/data-scope value,
 not an authenticated identity. Do not expose this endpoint publicly without
 authentication and tenant identity from a verified principal.

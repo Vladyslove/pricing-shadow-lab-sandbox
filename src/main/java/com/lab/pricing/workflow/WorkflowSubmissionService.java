@@ -86,6 +86,7 @@ public class WorkflowSubmissionService {
                 request.workflowType(),
                 request.schemaVersion(),
                 execution,
+                null,
                 false);
     }
 
@@ -153,6 +154,7 @@ public class WorkflowSubmissionService {
                 stored.workflowType(),
                 stored.schemaVersion(),
                 stored.execution(),
+                stored.resultReference(),
                 replayed);
     }
 
@@ -161,10 +163,11 @@ public class WorkflowSubmissionService {
             String workflowType,
             int schemaVersion,
             WorkflowExecution execution,
+            UUID resultReference,
             boolean replayed) {
         return new WorkflowExecutionResponse(executionId, execution.tenantId(), workflowType,
                 schemaVersion, execution.status(), execution.attemptCount(),
                 execution.maxAttempts(), execution.createdAt(), execution.updatedAt(),
-                execution.nextAttemptAt(), execution.lastFailureCode(), replayed);
+                execution.nextAttemptAt(), execution.lastFailureCode(), resultReference, replayed);
     }
 }
