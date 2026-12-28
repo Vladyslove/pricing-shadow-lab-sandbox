@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -24,20 +25,17 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.ContainerTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers(disabledWithoutDocker = true)
-@EmbeddedKafka(
-        partitions = 1,
-        topics = {"price-updates", "price-update-applied"},
-        bootstrapServersProperty = "spring.kafka.bootstrap-servers")
 @SpringBootTest(
         classes = com.lab.pricing.persistence.PricingPersistenceApplication.class,
         properties = {
@@ -52,6 +50,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class PriceUpdateOutboxIntegrationTest {
 
     private static final String GROUP_ID = "price-update-outbox-test-" + UUID.randomUUID();
+
+    @Container
+    private static final KafkaContainer KAFKA =
+            new KafkaContainer(DockerImageName.parse("apache/kafka:3.8.0"));
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
@@ -78,6 +80,7 @@ class PriceUpdateOutboxIntegrationTest {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
         registry.add("spring.kafka.consumer.group-id", () -> GROUP_ID);
     }
 
@@ -99,9 +102,10 @@ class PriceUpdateOutboxIntegrationTest {
         kafkaTemplate.send("price-updates", sku, codec.encode(event)).get();
         kafkaTemplate.send("price-updates", sku, codec.encode(event)).get();
 
-        byte[] payload = outboxProbe.poll(Duration.ofSeconds(10));
-        assertNotNull(payload);
-        assertEquals(event, codec.decode(payload));
+        ConsumerRecord<String, byte[]> message = outboxProbe.poll(Duration.ofSeconds(10));
+        assertNotNull(message);
+        assertEquals(event.eventId(), message.key());
+        assertEquals(event, codec.decode(message.value()));
         assertEquals(1, outboxCountForSku(sku));
         awaitStatus(event.eventId(), "PUBLISHED");
         assertEquals(2, repository.findCurrent(sku).orElseThrow().version());
@@ -160,17 +164,18 @@ class PriceUpdateOutboxIntegrationTest {
 
     static class OutboxProbe {
 
-        private final BlockingQueue<byte[]> messages = new LinkedBlockingQueue<>();
+        private final BlockingQueue<ConsumerRecord<String, byte[]>> messages =
+                new LinkedBlockingQueue<>();
 
         @KafkaListener(
                 id = "priceUpdateOutboxProbe",
                 topics = "${pricing.outbox.topic}",
                 groupId = "price-update-outbox-probe")
-        void receive(byte[] payload) {
-            messages.add(payload);
+        void receive(ConsumerRecord<String, byte[]> message) {
+            messages.add(message);
         }
 
-        byte[] poll(Duration timeout) throws InterruptedException {
+        ConsumerRecord<String, byte[]> poll(Duration timeout) throws InterruptedException {
             return messages.poll(timeout.toMillis(), TimeUnit.MILLISECONDS);
         }
 
