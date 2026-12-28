@@ -121,6 +121,9 @@ chmod +x gradlew
 Spotless, SpotBugs, and JaCoCo coverage verification for `pricing-core`,
 `workflow-core`, and `pricing-engine-service`. PostgreSQL/Kafka integration
 tests use Testcontainers.
+The price-update outbox integration test uses an ephemeral Apache Kafka
+Testcontainers broker; see
+[`docs/runbooks/kafka-outbox-local.md`](docs/runbooks/kafka-outbox-local.md).
 
 ## GitHub Actions Gradle Verification
 
@@ -150,8 +153,9 @@ persistence/orchestration service starts with `.\gradlew.bat bootRun` and still
 requires PostgreSQL. Configure `PRICING_ENGINE_BASE_URL` to point it at the
 engine. The pure-Java CLI demo is available with `.\gradlew.bat :pricing-core:run`.
 The price-update outbox is opt-in; when enabled it publishes only successfully
-applied updates to `price-update-applied`. Integration tests use Embedded Kafka
-and Testcontainers PostgreSQL, not an EKS broker.
+applied updates to `price-update-applied`. Its integration test uses an
+ephemeral Kafka Testcontainers broker and PostgreSQL; the inbound consumer test
+uses Embedded Kafka. Neither is an EKS broker.
 
 ## Durable Workflow API
 

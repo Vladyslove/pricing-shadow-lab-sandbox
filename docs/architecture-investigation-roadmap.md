@@ -239,6 +239,15 @@ off by default. Testcontainers PostgreSQL and Embedded Kafka exercise the
 workflow; no Kafka broker, Kubernetes change, Terraform change, or image
 promotion was made.
 
+**Phase 55 result (local/test only):** The outbox integration test now uses an
+ephemeral Apache Kafka Testcontainers broker and PostgreSQL Testcontainers.
+It verifies that the stable outbox event ID is the Kafka record key and decodes
+the published bytes with the existing Avro contract. The inbound consumer test
+continues to use Embedded Kafka. No persistent broker, AWS resource,
+Kubernetes change, Terraform change, or image promotion was made. See
+[ADR 0035](adr/0035-test-outbox-against-ephemeral-kafka.md) and the
+[local exercise runbook](runbooks/kafka-outbox-local.md).
+
 **Decision gate:** Keep the broker local/test-only until the workload,
 operational model, retention needs, and cost are justified.
 
