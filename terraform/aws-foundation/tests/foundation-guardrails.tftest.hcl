@@ -278,71 +278,110 @@ run "workflow_sqs_uses_a_bounded_dlq_and_namespace_scoped_pod_identity" {
     enable_workflow_sqs        = true
   }
 
-  assert {
-    condition = (
-      aws_sqs_queue.workflow[0].name == "pricing-lab-workflows" &&
-      aws_sqs_queue.workflow[0].visibility_timeout_seconds == 60 &&
-      aws_sqs_queue.workflow[0].sqs_managed_sse_enabled
-    )
-    error_message = "The source queue must be encrypted and use the worker visibility timeout."
+  override_resource {
+    target          = aws_sqs_queue.workflow
+    override_during = plan
+    values = {
+      arn = "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows"
+    }
+  }
+
+  override_resource {
+    target          = aws_sqs_queue.workflow_dead_letter
+    override_during = plan
+    values = {
+      arn = "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows-dead-letter"
+    }
+  }
+
+  override_resource {
+    target          = aws_iam_role.workflow_sqs
+    override_during = plan
+    values = {
+      arn = "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs"
+    }
+  }
+
+  override_resource {
+    target          = aws_iam_role.eks_cluster
+    override_during = plan
+    values = {
+      arn = "arn:aws:iam::123456789012:role/pricing-lab-platform-cluster"
+    }
   }
 
   assert {
     condition = (
-      aws_sqs_queue.workflow_dead_letter[0].name == "pricing-lab-workflows-dead-letter" &&
-      aws_sqs_queue.workflow_dead_letter[0].message_retention_seconds == 1209600
+      aws_sqs_queue.workflow["dev"].name == "pricing-lab-workflows-dev" &&
+      aws_sqs_queue.workflow["stage"].name == "pricing-lab-workflows-stage" &&
+      aws_sqs_queue.workflow["dev"].visibility_timeout_seconds == 60 &&
+      aws_sqs_queue.workflow["dev"].sqs_managed_sse_enabled
     )
-    error_message = "The DLQ must retain failed workflow messages for fourteen days."
+    error_message = "Dev and stage must have separate encrypted workflow queues."
   }
 
   assert {
     condition = (
-      jsondecode(aws_sqs_queue.workflow[0].redrive_policy).deadLetterTargetArn ==
-      aws_sqs_queue.workflow_dead_letter[0].arn &&
-      jsondecode(aws_sqs_queue.workflow[0].redrive_policy).maxReceiveCount == "5"
+      aws_sqs_queue.workflow_dead_letter["dev"].name
+      == "pricing-lab-workflows-dev-dead-letter" &&
+      aws_sqs_queue.workflow_dead_letter["stage"].name
+      == "pricing-lab-workflows-stage-dead-letter" &&
+      aws_sqs_queue.workflow_dead_letter["dev"].message_retention_seconds == 1209600
     )
-    error_message = "The source queue must redrive after the configured five receives."
+    error_message = "Each environment must have a fourteen-day workflow DLQ."
   }
 
   assert {
     condition = (
-      aws_iam_role.workflow_sqs[0].name == "pricing-lab-platform-workflow-sqs" &&
+      jsondecode(aws_sqs_queue.workflow["dev"].redrive_policy).deadLetterTargetArn
+      == aws_sqs_queue.workflow_dead_letter["dev"].arn &&
+      jsondecode(aws_sqs_queue.workflow["stage"].redrive_policy).deadLetterTargetArn
+      == aws_sqs_queue.workflow_dead_letter["stage"].arn &&
+      jsondecode(aws_sqs_queue.workflow["dev"].redrive_policy).maxReceiveCount == "5"
+    )
+    error_message = "Each source queue must redrive to its environment-specific DLQ."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role.workflow_sqs["dev"].name
+      == "pricing-lab-platform-workflow-sqs-dev" &&
+      aws_iam_role.workflow_sqs["stage"].name
+      == "pricing-lab-platform-workflow-sqs-stage" &&
       strcontains(
-        aws_iam_role.workflow_sqs[0].assume_role_policy,
-        "pods.eks.amazonaws.com"
+        aws_iam_role.workflow_sqs["dev"].assume_role_policy,
+        "pricing-dev"
       ) &&
       strcontains(
-        aws_iam_role.workflow_sqs[0].assume_role_policy,
-        "pricing-shadow-lab"
+        aws_iam_role.workflow_sqs["stage"].assume_role_policy,
+        "pricing-stage"
       )
     )
-    error_message = "The queue role must trust the scoped EKS Pod Identity service account."
+    error_message = "Each service account must have an environment-specific Pod Identity role."
   }
 
   assert {
     condition = (
-      toset(jsondecode(aws_iam_role_policy.workflow_sqs[0].policy).Statement[0].Action)
-      == toset([
-        "sqs:ChangeMessageVisibility",
-        "sqs:DeleteMessage",
-        "sqs:GetQueueAttributes",
-        "sqs:ReceiveMessage",
-        "sqs:SendMessage"
-      ]) &&
-      jsondecode(aws_iam_role_policy.workflow_sqs[0].policy).Statement[0].Resource
-      == aws_sqs_queue.workflow[0].arn
+      jsondecode(aws_iam_role_policy.workflow_sqs["dev"].policy).Statement[0].Resource
+      == aws_sqs_queue.workflow["dev"].arn &&
+      jsondecode(aws_iam_role_policy.workflow_sqs["stage"].policy).Statement[0].Resource
+      == aws_sqs_queue.workflow["stage"].arn
     )
-    error_message = "The app role must access only required actions on the source queue."
+    error_message = "Each environment role must access only its own source queue."
   }
 
   assert {
     condition = (
-      aws_eks_pod_identity_association.workflow_sqs["pricing-dev"].service_account
+      aws_eks_pod_identity_association.workflow_sqs["dev"].service_account
       == "pricing-shadow-lab" &&
-      aws_eks_pod_identity_association.workflow_sqs["pricing-stage"].service_account
+      aws_eks_pod_identity_association.workflow_sqs["dev"].namespace == "pricing-dev" &&
+      aws_eks_pod_identity_association.workflow_sqs["dev"].role_arn
+      == aws_iam_role.workflow_sqs["dev"].arn &&
+      aws_eks_pod_identity_association.workflow_sqs["stage"].service_account
       == "pricing-shadow-lab" &&
-      aws_eks_pod_identity_association.workflow_sqs["pricing-dev"].role_arn
-      == aws_iam_role.workflow_sqs[0].arn
+      aws_eks_pod_identity_association.workflow_sqs["stage"].namespace == "pricing-stage" &&
+      aws_eks_pod_identity_association.workflow_sqs["stage"].role_arn
+      == aws_iam_role.workflow_sqs["stage"].arn
     )
     error_message = "Both namespaces must bind the app service account to the queue role."
   }

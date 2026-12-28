@@ -447,8 +447,10 @@ run "eks_storage_permissions_are_scoped" {
       contains(statement.Action, "sqs:CreateQueue") &&
       contains(statement.Action, "sqs:SetQueueAttributes") &&
       statement.Resource == [
-        "arn:aws:sqs:eu-north-1:123456789012/pricing-lab-workflows",
-        "arn:aws:sqs:eu-north-1:123456789012/pricing-lab-workflows-dead-letter"
+        "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows-dev",
+        "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows-dev-dead-letter",
+        "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows-stage",
+        "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows-stage-dead-letter"
       ]
     ])
     error_message = "The apply role must manage only the named workflow queues."
@@ -462,6 +464,8 @@ run "eks_storage_permissions_are_scoped" {
       statement.Sid == "ManageWorkflowSqsPodIdentity" &&
       contains(statement.Action, "eks:CreatePodIdentityAssociation") &&
       contains(statement.Action, "eks:DeletePodIdentityAssociation") &&
+      contains(statement.Action, "eks:TagResource") &&
+      contains(statement.Action, "eks:UntagResource") &&
       statement.Resource == [
         "arn:aws:eks:eu-north-1:123456789012:cluster/pricing-lab-platform",
         "arn:aws:eks:eu-north-1:123456789012:podidentityassociation/pricing-lab-platform/*"
@@ -477,8 +481,10 @@ run "eks_storage_permissions_are_scoped" {
       ).Statement :
       statement.Sid == "PassWorkflowSqsRoleToPods" &&
       contains(statement.Action, "iam:PassRole") &&
-      statement.Resource ==
-      "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs" &&
+      statement.Resource == [
+        "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs-dev",
+        "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs-stage"
+      ] &&
       statement.Condition.StringEquals["iam:PassedToService"] == "pods.eks.amazonaws.com"
     ])
     error_message = "Only the workflow SQS role may be passed to EKS Pod Identity."

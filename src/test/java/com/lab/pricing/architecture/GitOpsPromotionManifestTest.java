@@ -251,10 +251,10 @@ class GitOpsPromotionManifestTest {
         assertEquals("false", asMap(devConfig.get("data")).get("PRICING_WORKFLOW_SQS_ENABLED"));
         assertEquals("false", asMap(stageConfig.get("data")).get("PRICING_WORKFLOW_SQS_ENABLED"));
         assertEquals(
-                "https://sqs.eu-north-1.amazonaws.com/780462501942/pricing-lab-workflows",
+                "https://sqs.eu-north-1.amazonaws.com/780462501942/pricing-lab-workflows-dev",
                 asMap(devConfig.get("data")).get("PRICING_WORKFLOW_SQS_QUEUE_URL"));
         assertEquals(
-                asMap(devConfig.get("data")).get("PRICING_WORKFLOW_SQS_QUEUE_URL"),
+                "https://sqs.eu-north-1.amazonaws.com/780462501942/pricing-lab-workflows-stage",
                 asMap(stageConfig.get("data")).get("PRICING_WORKFLOW_SQS_QUEUE_URL"));
     }
 

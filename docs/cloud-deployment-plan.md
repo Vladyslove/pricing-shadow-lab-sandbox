@@ -59,6 +59,21 @@ The plan is designed to demonstrate:
 - The GitHub Plan/Apply workflow still targets only `aws-foundation`; the
   bootstrap module is validated with `-backend=false` and is not applied by that
   workflow.
+- Optional workflow SQS infrastructure is now defined in `aws-foundation` but
+  remains disabled unless the manual workflow is dispatched with
+  `enable_eks=true` and `enable_workflow_sqs=true`. Each environment gets its
+  own source queue, DLQ, Pod Identity role, and role association for the
+  existing EKS API Deployment. The app ConfigMaps keep
+  `PRICING_WORKFLOW_SQS_ENABLED=false`.
+- The Terraform Apply role needs the additional SQS/Pod Identity permissions
+  from the bootstrap root before it can manage these resources. Review and
+  separately apply that bootstrap policy change first; the Apply role cannot
+  expand its own permissions.
+- Queue deletion requires the separate `allow_workflow_sqs_destroy=true`
+  confirmation. Inspect the exact saved Terraform plan before approving any
+  change. The workflow SQS resources and app configuration in this repository
+  have not been applied or enabled; see
+  [`docs/runbooks/workflow-sqs-eks.md`](runbooks/workflow-sqs-eks.md).
 - `terraform/aurora` expects an existing VPC and private subnets. Its current
   Serverless v2 minimum capacity is 0.5 ACU; review this setting and regional
   pricing before considering a deployment.

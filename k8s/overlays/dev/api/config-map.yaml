@@ -10,3 +10,6 @@ data:
   OTEL_METRICS_ENABLED: "false"
   OTEL_TRACING_ENABLED: "false"
   OTEL_TRACING_SAMPLING_PROBABILITY: "0.0"
+  AWS_REGION: eu-north-1
+  PRICING_WORKFLOW_SQS_ENABLED: "false"
+  PRICING_WORKFLOW_SQS_QUEUE_URL: https://sqs.eu-north-1.amazonaws.com/780462501942/pricing-lab-workflows-dev

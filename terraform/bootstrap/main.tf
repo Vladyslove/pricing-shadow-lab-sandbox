@@ -67,6 +67,28 @@ locals {
     local.account_id,
     local.eks_cluster_name
   )
+  workflow_sqs_queue_arns = flatten([
+    for environment in ["dev", "stage"] : [
+      format(
+        "arn:aws:sqs:%s:%s:%s-workflows-%s",
+        var.aws_region,
+        local.account_id,
+        var.name_prefix,
+        environment
+      ),
+      format(
+        "arn:aws:sqs:%s:%s:%s-workflows-%s-dead-letter",
+        var.aws_region,
+        local.account_id,
+        var.name_prefix,
+        environment
+      )
+    ]
+  ])
+  workflow_sqs_role_arns = [
+    for environment in ["dev", "stage"] :
+    "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-workflow-sqs-${environment}"
+  ]
   eks_ebs_csi_role_arn = "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-ebs-csi"
   eks_ebs_csi_policy_arn = (
     "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
@@ -193,6 +215,7 @@ locals {
         Effect = "Allow"
         Action = [
           "iam:GetRole",
+          "iam:GetRolePolicy",
           "iam:GetPolicy",
           "iam:GetPolicyVersion",
           "iam:ListAttachedRolePolicies",
@@ -206,12 +229,23 @@ locals {
         Resource = concat(
           local.eks_role_arns,
           local.eks_managed_policy_arns,
-          [
-            local.eks_ebs_csi_role_arn,
-            local.eks_ebs_csi_policy_arn
-          ],
+          [local.eks_ebs_csi_role_arn],
+          local.workflow_sqs_role_arns,
+          [local.eks_ebs_csi_policy_arn],
           ["arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"]
         )
+      },
+      {
+        Sid      = "ListWorkflowSqsQueues"
+        Effect   = "Allow"
+        Action   = ["sqs:ListQueues"]
+        Resource = "*"
+      },
+      {
+        Sid      = "ReadWorkflowSqsQueues"
+        Effect   = "Allow"
+        Action   = ["sqs:GetQueueAttributes", "sqs:GetQueueUrl", "sqs:ListQueueTags"]
+        Resource = local.workflow_sqs_queue_arns
       },
       {
         Sid      = "ReadCallerIdentity"
@@ -845,4 +879,94 @@ resource "aws_iam_policy" "terraform_apply_eks_addons" {
 resource "aws_iam_role_policy_attachment" "terraform_apply_eks_addons" {
   role       = aws_iam_role.terraform_apply.name
   policy_arn = aws_iam_policy.terraform_apply_eks_addons.arn
+}
+
+resource "aws_iam_policy" "terraform_apply_workflow_sqs" {
+  name        = "${var.name_prefix}-github-terraform-apply-workflow-sqs"
+  description = "Scoped workflow SQS and EKS Pod Identity permissions."
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ManageWorkflowSqsQueues"
+        Effect = "Allow"
+        Action = [
+          "sqs:CreateQueue",
+          "sqs:DeleteQueue",
+          "sqs:GetQueueAttributes",
+          "sqs:GetQueueUrl",
+          "sqs:ListQueueTags",
+          "sqs:SetQueueAttributes",
+          "sqs:TagQueue",
+          "sqs:UntagQueue"
+        ]
+        Resource = local.workflow_sqs_queue_arns
+      },
+      {
+        Sid      = "ListWorkflowSqsQueues"
+        Effect   = "Allow"
+        Action   = ["sqs:ListQueues"]
+        Resource = "*"
+      },
+      {
+        Sid    = "ManageWorkflowSqsPodIdentity"
+        Effect = "Allow"
+        Action = [
+          "eks:CreatePodIdentityAssociation",
+          "eks:DeletePodIdentityAssociation",
+          "eks:DescribePodIdentityAssociation",
+          "eks:ListPodIdentityAssociations",
+          "eks:TagResource",
+          "eks:UntagResource"
+        ]
+        Resource = [
+          local.eks_cluster_arn,
+          local.eks_pod_identity_association_arn
+        ]
+      },
+      {
+        Sid      = "CreateTaggedWorkflowSqsRole"
+        Effect   = "Allow"
+        Action   = ["iam:CreateRole"]
+        Resource = local.workflow_sqs_role_arns
+        Condition = {
+          StringEquals = {
+            "aws:RequestTag/ManagedBy" = "Terraform"
+          }
+        }
+      },
+      {
+        Sid    = "ManageWorkflowSqsRole"
+        Effect = "Allow"
+        Action = [
+          "iam:DeleteRole",
+          "iam:DeleteRolePolicy",
+          "iam:GetRole",
+          "iam:GetRolePolicy",
+          "iam:ListRolePolicies",
+          "iam:PutRolePolicy",
+          "iam:TagRole",
+          "iam:UntagRole",
+          "iam:UpdateAssumeRolePolicy"
+        ]
+        Resource = local.workflow_sqs_role_arns
+      },
+      {
+        Sid      = "PassWorkflowSqsRoleToPods"
+        Effect   = "Allow"
+        Action   = ["iam:PassRole"]
+        Resource = local.workflow_sqs_role_arns
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = "pods.eks.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_apply_workflow_sqs" {
+  role       = aws_iam_role.terraform_apply.name
+  policy_arn = aws_iam_policy.terraform_apply_workflow_sqs.arn
 }
