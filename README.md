@@ -255,6 +255,13 @@ its endpoint and authorization Secret are configured. See
 [`docs/cloud-deployment-plan.md`](docs/cloud-deployment-plan.md) before enabling
 remote export.
 
+The optional SQS workflow adapter adds bounded delivery metrics, backlog gauges,
+and sampled OpenTelemetry observations. Import the
+[workflow dashboard](observability/grafana/workflow-operations-dashboard.json)
+and follow the [workflow operations runbook](docs/runbooks/workflow-operations.md)
+when a Prometheus-compatible data source is available. The dashboard reports
+SLIs only; numeric workflow SLOs wait for a measured local load baseline.
+
 ## Optional AWS Exercise
 
 `terraform/aurora` validates a private, encrypted Aurora Serverless v2 setup

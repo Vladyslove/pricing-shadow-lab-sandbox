@@ -6,12 +6,12 @@ This repository is a non-production engineering lab for designing and operating
 reliable backend systems. Pricing remains an example domain, not the identity
 or boundary of the platform.
 
-The pricing example now has a stateless pricing-engine service, while
-persistence and orchestration remain in the API service. The next capability
-is a tenant-scoped asynchronous workflow model for long-running operations
-such as partner integrations, imports, webhook delivery, and reconciliation.
-`workflow-core` remains a pure module until a separate runtime need is
-demonstrated.
+The pricing example has a stateless pricing-engine service, while persistence
+and orchestration remain in the API service. The lab now demonstrates a
+tenant-scoped asynchronous workflow model for long-running operations such as
+partner integrations, imports, webhook delivery, and reconciliation.
+`workflow-core` remains framework-independent; SQS delivery is an optional
+adapter in the API service.
 
 The ranked framework, database, compute, broker, API, and language questions
 are tracked in the
@@ -27,13 +27,11 @@ Those investigations do not authorize migrations or cloud provisioning.
 - The persistence/orchestration Spring Boot service demonstrates
   REST/OpenAPI, GraphQL, PostgreSQL, Kafka/Avro, batch reconciliation, health
   checks, and optional OTLP instrumentation.
-- `workflow-core` is a framework-independent foundation for tenant-scoped
-  workflow execution. It models idempotency identity, legal state transitions,
-  bounded attempts, full-jitter exponential backoff, and terminal
-  dead-lettering.
-- The workflow core is not yet connected to an API, database, queue, scheduler,
-  or deployment. Its tenant/idempotency fields are a domain contract, not a
-  claim that durable deduplication is already implemented.
+- `workflow-core` provides transport-neutral tenant-scoped execution rules.
+  The Spring Boot persistence service now adds durable intake/outbox storage
+  and an optional, disabled-by-default SQS publisher and worker.
+- The workflow API remains internal-only and caller-supplied tenant IDs are
+  not authenticated identity. No AWS queue or worker deployment is included.
 
 ## Architecture principles
 
@@ -44,10 +42,9 @@ Those investigations do not authorize migrations or cloud provisioning.
 2. **Make tenant scope explicit.** Persist workflow identity with a unique
    constraint on `(tenant_id, idempotency_key)`. Enforce tenant filtering in
    every read and update, and test cross-tenant access denial.
-3. **Commit state and outbound intent atomically.** The next persistence
-   milestone should store the execution update and an outbox record in one
-   database transaction. A publisher can deliver outbox records at least once;
-   consumers must be idempotent.
+3. **Commit state and outbound intent atomically.** Persist execution updates
+   and outbox records in one database transaction. A publisher can deliver
+   outbox records at least once; consumers must be idempotent.
 4. **Separate business state from transport.** SQS, Kafka, HTTP callbacks, and
    batch runners are adapters. They must not define the workflow state machine.
 5. **Bound failure and load.** Use explicit attempt limits, capped backoff with
@@ -105,6 +102,14 @@ only bounded-cardinality metrics, traces, and a deliberately sampled set of
 logs. Start with a free managed tier or a local Grafana stack; compare measured
 usage before selecting a paid product. Keep AWS infrastructure signals in
 CloudWatch where that is simpler.
+
+**Phase 53 result:** The optional workflow adapter records bounded delivery
+outcomes, accepted-to-first-attempt age, processing and publisher duration, and
+PostgreSQL backlog gauges. OpenTelemetry observations use the existing 10%
+sampling default; metrics and trace export remain disabled until endpoints and
+secret references are valid. The Grafana dashboard and runbook are tracked, but
+there is no live datasource or numeric workflow SLO. Those targets wait for a
+repeatable local load baseline; no cloud resources or deployment changed.
 
 ### 5. Cloud delivery
 

@@ -36,3 +36,4 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0030: Persist tenant-scoped workflow submissions and outbox intent](0030-durable-workflow-api-storage.md)
 - [ADR 0031: Run Gradle verification in GitHub Actions](0031-run-gradle-verification-in-github-actions.md)
 - [ADR 0032: Use SQS for independent workflow delivery](0032-sqs-workflow-transport.md)
+- [ADR 0033: Instrument workflow operations without setting premature SLOs](0033-workflow-operational-telemetry.md)

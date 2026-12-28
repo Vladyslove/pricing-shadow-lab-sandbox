@@ -102,7 +102,10 @@ public class WorkflowCompletionService {
         WorkflowExecution running = execution.startAttempt(now);
         Instant leaseUntil = now.plusSeconds(settings.visibilityTimeoutSeconds());
         persistTransition(event, execution, running, leaseUntil);
-        return decision(WorkflowDeliveryDecision.Action.STARTED, running);
+        Duration queueAge = Duration.between(execution.createdAt(), now);
+        return new WorkflowDeliveryDecision(WorkflowDeliveryDecision.Action.STARTED,
+                running.attemptCount(), running.nextAttemptAt(),
+                queueAge.isNegative() ? Duration.ZERO : queueAge);
     }
 
     @Transactional

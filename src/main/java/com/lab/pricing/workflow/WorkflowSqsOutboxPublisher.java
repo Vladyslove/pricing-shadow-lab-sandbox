@@ -1,8 +1,10 @@
 package com.lab.pricing.workflow;
 
 import java.time.Instant;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import io.micrometer.observation.Observation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,14 +24,16 @@ public class WorkflowSqsOutboxPublisher {
     private final SqsClient sqsClient;
     private final WorkflowOutboxRepository outboxRepository;
     private final WorkflowSqsConfiguration.WorkflowSqsSettings settings;
+    private final WorkflowTelemetry telemetry;
 
     public WorkflowSqsOutboxPublisher(SqsClient sqsClient,
             WorkflowOutboxRepository outboxRepository,
-            WorkflowSqsConfiguration.WorkflowSqsSettings settings) {
+            WorkflowSqsConfiguration.WorkflowSqsSettings settings, WorkflowTelemetry telemetry) {
         this.sqsClient = Objects.requireNonNull(sqsClient, "sqsClient must not be null");
         this.outboxRepository =
                 Objects.requireNonNull(outboxRepository, "outboxRepository must not be null");
         this.settings = Objects.requireNonNull(settings, "settings must not be null");
+        this.telemetry = Objects.requireNonNull(telemetry, "telemetry must not be null");
     }
 
     @Scheduled(fixedDelayString = "${pricing.workflow.sqs.poll-interval-ms:1000}")
@@ -47,6 +51,9 @@ public class WorkflowSqsOutboxPublisher {
     }
 
     private void publish(WorkflowOutboxRecord record) {
+        Instant publishStartedAt = Instant.now();
+        Observation observation = telemetry.startOutboxPublishObservation();
+        WorkflowTelemetry.PublishOutcome outcome = WorkflowTelemetry.PublishOutcome.FAILED;
         try {
             sqsClient.sendMessage(
                     SendMessageRequest.builder().queueUrl(settings.queueUrl())
@@ -59,8 +66,16 @@ public class WorkflowSqsOutboxPublisher {
                         "Workflow outbox event {} was sent but its claim was no longer current.",
                         record.eventId());
             }
+            outcome = WorkflowTelemetry.PublishOutcome.PUBLISHED;
         } catch (SdkException exception) {
+            observation.error(exception);
             markFailed(record, exception);
+        } finally {
+            telemetry.recordOutboxPublish(
+                    Duration.between(publishStartedAt, Instant.now()),
+                    outcome);
+            observation.lowCardinalityKeyValue("outcome", outcome.metricValue());
+            observation.stop();
         }
     }
 

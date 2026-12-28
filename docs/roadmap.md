@@ -118,6 +118,13 @@ production system or client.
 
 4. **Operations and telemetry** — queue-age and workflow SLOs, bounded metrics,
    sampled traces, dashboards, runbooks, and cost-aware failure exercises.
+
+   **Phase 53 result:** Added bounded delivery counters, first-attempt queue-age
+   and processing/publisher timers, and PostgreSQL backlog gauges while SQS is
+   enabled. Added sampled OpenTelemetry observations, an importable Grafana
+   dashboard, a local-only failure runbook, and ADR 0033. Numeric SLO targets
+   remain deferred until a repeatable local workload baseline exists. No
+   exporter, hosted stack, AWS resource, or deployment was enabled.
 5. **AWS/GitOps deployment** — add only the VPC/worker/networking needed for
    the chosen exercise, keep Plan visible and Apply approval-gated, and
    time-box disposable EKS/Argo CD resources.
