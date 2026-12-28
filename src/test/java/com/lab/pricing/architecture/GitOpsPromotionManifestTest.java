@@ -79,13 +79,17 @@ class GitOpsPromotionManifestTest {
                 readYaml("k8s/overlays/migration-521605044204/dev/kustomization.yaml");
         Map<?, ?> stageMigration =
                 readYaml("k8s/overlays/migration-521605044204/stage/kustomization.yaml");
+        Map<?, ?> devApi = readYaml("k8s/overlays/dev/api/kustomization.yaml");
+        Map<?, ?> devEngine = readYaml("k8s/overlays/dev/engine/kustomization.yaml");
+        Map<?, ?> stageApi = readYaml("k8s/overlays/stage/api/kustomization.yaml");
+        Map<?, ?> stageEngine = readYaml("k8s/overlays/stage/engine/kustomization.yaml");
         Map<?, ?> devApplication = readYaml("k8s/argocd/application-dev.yaml");
         Map<?, ?> stageApplication = readYaml("k8s/argocd/application-stage.yaml");
 
         assertEquals(List.of("../../dev"), devMigration.get("resources"));
         assertEquals(List.of("../../stage"), stageMigration.get("resources"));
-        assertMigrationImages(devMigration);
-        assertMigrationImages(stageMigration);
+        assertMigrationImages(devMigration, devApi, devEngine);
+        assertMigrationImages(stageMigration, stageApi, stageEngine);
         assertEquals(
                 "k8s/overlays/dev/api",
                 asMap(asMap(devApplication.get("spec")).get("source")).get("path"));
@@ -94,22 +98,23 @@ class GitOpsPromotionManifestTest {
                 asMap(asMap(stageApplication.get("spec")).get("source")).get("path"));
     }
 
-    private void assertMigrationImages(Map<?, ?> overlay) {
+    private void assertMigrationImages(
+            Map<?, ?> overlay,
+            Map<?, ?> activeApiOverlay,
+            Map<?, ?> activeEngineOverlay) {
         List<?> images = (List<?>) overlay.get("images");
+        Map<?, ?> image = asMap(images.getFirst());
 
-        assertEquals(2, images.size());
-        assertMigrationImage(images, "pricing-shadow-lab");
-        assertMigrationImage(images, "pricing-engine");
-    }
-
-    private void assertMigrationImage(List<?> images, String imageName) {
-        Map<?, ?> image =
-                images.stream().map(this::asMap)
-                        .filter(candidate -> imageName.equals(candidate.get("name"))).findFirst()
-                        .orElseThrow();
-
+        assertEquals(1, images.size());
+        assertEquals(activeImageRepository(activeApiOverlay), image.get("name"));
+        assertEquals(activeImageRepository(activeEngineOverlay), image.get("name"));
         assertEquals(MIGRATION_ECR_REPOSITORY, image.get("newName"));
         assertFalse(image.containsKey("newTag"));
+    }
+
+    private String activeImageRepository(Map<?, ?> overlay) {
+        List<?> images = (List<?>) overlay.get("images");
+        return asMap(images.getFirst()).get("newName").toString();
     }
 
     @Test

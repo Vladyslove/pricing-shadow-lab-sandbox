@@ -128,6 +128,13 @@ production system or client.
 5. **AWS/GitOps deployment** — add only the VPC/worker/networking needed for
    the chosen exercise, keep Plan visible and Apply approval-gated, and
    time-box disposable EKS/Argo CD resources.
+
+   **Phase 54 preparation:** The user selected accessible account
+   `521605044204` as the replacement target. Its current inventory has no
+   project EKS/ECR resources. Dormant migration overlays and a cutover runbook
+   are being prepared; active account `780462501942` Argo paths remain unchanged.
+   No AWS resources, state, images, GitHub variables, or deployments are
+   modified. See ADR 0034.
 6. **Tooling-neutral observability** — retain OpenTelemetry/Prometheus
    instrumentation, use Grafana Cloud for application metrics, and CloudWatch
    for AWS infrastructure signals. ADR 0022.

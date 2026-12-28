@@ -232,6 +232,12 @@ the API, PostgreSQL, and namespace; the engine Application owns only the
 stateless pricing engine. This allows independent service sync and rollback
 while keeping one Git repository. See
 [`docs/37_PHASE_INDEPENDENT_ARGO_APPLICATIONS.md`](docs/37_PHASE_INDEPENDENT_ARGO_APPLICATIONS.md).
+
+The migration overlays for account `521605044204` are preparation-only and are
+not referenced by any active Argo CD Application. Keep the current `780...`
+dev/stage pins until the target ECR images and replacement cluster are ready.
+See [`docs/runbooks/account-migration-521605044204.md`](docs/runbooks/account-migration-521605044204.md).
+
 The cloud service Applications are restricted by the Argo CD `pricing-lab-services`
 AppProject; see
 [`docs/41_PHASE_ARGO_PROJECT_BOUNDARY.md`](docs/41_PHASE_ARGO_PROJECT_BOUNDARY.md).
