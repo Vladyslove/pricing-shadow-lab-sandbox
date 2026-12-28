@@ -22,6 +22,8 @@ class GitOpsPromotionManifestTest {
             Pattern.compile("engine-sha-[0-9a-f]{40}");
     private static final String ECR_REPOSITORY =
             "780462501942.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab";
+    private static final String MIGRATION_ECR_REPOSITORY =
+            "521605044204.dkr.ecr.eu-north-1.amazonaws.com/pricing-lab/pricing-shadow-lab";
     private static final String PUBLISHED_IMAGE_TAG =
             "sha-2d73abc4462e47abc83103bc4344507ffb5f5fc0";
     private static final String PUBLISHED_ENGINE_IMAGE_TAG =
@@ -68,6 +70,46 @@ class GitOpsPromotionManifestTest {
         assertImmutableTag(stageApiOverlay);
         assertImmutableEngineTag(devEngineOverlay);
         assertImmutableEngineTag(stageEngineOverlay);
+    }
+
+    @Test
+    void migrationOverlaysTargetTheNewAccountWithoutChangingActiveApplications()
+            throws IOException {
+        Map<?, ?> devMigration =
+                readYaml("k8s/overlays/migration-521605044204/dev/kustomization.yaml");
+        Map<?, ?> stageMigration =
+                readYaml("k8s/overlays/migration-521605044204/stage/kustomization.yaml");
+        Map<?, ?> devApplication = readYaml("k8s/argocd/application-dev.yaml");
+        Map<?, ?> stageApplication = readYaml("k8s/argocd/application-stage.yaml");
+
+        assertEquals(List.of("../../dev"), devMigration.get("resources"));
+        assertEquals(List.of("../../stage"), stageMigration.get("resources"));
+        assertMigrationImages(devMigration);
+        assertMigrationImages(stageMigration);
+        assertEquals(
+                "k8s/overlays/dev/api",
+                asMap(asMap(devApplication.get("spec")).get("source")).get("path"));
+        assertEquals(
+                "k8s/overlays/stage/api",
+                asMap(asMap(stageApplication.get("spec")).get("source")).get("path"));
+    }
+
+    private void assertMigrationImages(Map<?, ?> overlay) {
+        List<?> images = (List<?>) overlay.get("images");
+
+        assertEquals(2, images.size());
+        assertMigrationImage(images, "pricing-shadow-lab");
+        assertMigrationImage(images, "pricing-engine");
+    }
+
+    private void assertMigrationImage(List<?> images, String imageName) {
+        Map<?, ?> image =
+                images.stream().map(this::asMap)
+                        .filter(candidate -> imageName.equals(candidate.get("name"))).findFirst()
+                        .orElseThrow();
+
+        assertEquals(MIGRATION_ECR_REPOSITORY, image.get("newName"));
+        assertFalse(image.containsKey("newTag"));
     }
 
     @Test
