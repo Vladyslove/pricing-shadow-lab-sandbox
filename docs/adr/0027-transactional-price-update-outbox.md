@@ -27,9 +27,11 @@ or changing the existing Kubernetes workloads.
 - Failed sends use capped exponential backoff. Expired final attempts enter a
   database-backed `DEAD_LETTERED` state; an internal replay service requeues
   only dead-lettered rows and preserves their original event ID and payload.
-- The feature is disabled by default. Tests use PostgreSQL Testcontainers and
-  Embedded Kafka. No broker, Kubernetes manifest, Terraform resource, image
-  pin, or HTTP replay endpoint is added.
+- The feature is disabled by default. The outbox integration test uses
+  PostgreSQL and Apache Kafka Testcontainers; the inbound price-update
+  integration test continues to use Embedded Kafka. Both brokers are
+  test-scoped and ephemeral. No broker, Kubernetes manifest, Terraform
+  resource, image pin, or HTTP replay endpoint is added.
 
 ## Consequences
 
@@ -40,5 +42,8 @@ or changing the existing Kubernetes workloads.
 - The dead-letter queue is a PostgreSQL state, not a Kafka dead-letter topic.
   Operational dashboards, retention cleanup, and an authenticated replay
   interface remain future work before any production use.
+- A successful Testcontainers run verifies the outbox against a real local
+  Kafka broker for the duration of the test; it does not establish a deployed
+  broker, persistent topic retention, production ACLs, or cloud behavior.
 - Disabling the feature stops new outbox writes and scheduled publication;
   existing rows remain available for later delivery or replay.
