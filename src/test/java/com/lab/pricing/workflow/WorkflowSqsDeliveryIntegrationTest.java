@@ -21,13 +21,21 @@ import com.lab.pricing.core.model.OrderItem;
 import com.lab.pricing.core.pricing.NewPricingService;
 import com.lab.pricing.persistence.PricingEngineClient;
 import com.lab.pricing.persistence.PricingPersistenceApplication;
+import io.micrometer.core.instrument.Meter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationHandler;
+import io.micrometer.observation.ObservationRegistry;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Currency;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.awaitility.Awaitility;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -95,9 +103,33 @@ class WorkflowSqsDeliveryIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
     @Autowired
+    private MeterRegistry meterRegistry;
+    @Autowired
+    private ObservationRegistry observationRegistry;
+    @Autowired
     private WorkflowOutboxReplayService outboxReplayService;
     @MockitoBean
     private PricingEngineClient pricingEngineClient;
+    private final List<String> observedWorkflowOperations = new CopyOnWriteArrayList<>();
+
+    @BeforeEach
+    void captureWorkflowObservations() {
+        observationRegistry.observationConfig()
+                .observationHandler(new ObservationHandler<Observation.Context>() {
+                    @Override
+                    public boolean supportsContext(Observation.Context context) {
+                        return true;
+                    }
+
+                    @Override
+                    public void onStart(Observation.Context context) {
+                        if (context.getName() != null
+                                && context.getName().startsWith("pricing.workflow.")) {
+                            observedWorkflowOperations.add(context.getName());
+                        }
+                    }
+                });
+    }
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
@@ -144,6 +176,12 @@ class WorkflowSqsDeliveryIntegrationTest {
         assertEquals(1, countForOrder("sqs-order"));
         assertEquals(1, inboxCount(executionId));
         assertEquals("PUBLISHED", outboxStatus(executionId));
+        awaitCounter("pricing.workflow.deliveries", "outcome", "succeeded", 1);
+        awaitTimer("pricing.workflow.queue.age", null, null);
+        awaitTimer("pricing.workflow.processing.duration", "outcome", "succeeded");
+        awaitTimer("pricing.workflow.outbox.publish", "outcome", "published");
+        assertTrue(observedWorkflowOperations.contains("pricing.workflow.delivery"));
+        assertNoWorkflowIdentifierTags();
 
         String outboxPayload = outboxPayload(executionId);
         sqsClient().sendMessage(
@@ -182,6 +220,45 @@ class WorkflowSqsDeliveryIntegrationTest {
         assertEquals(0, inboxCount(executionId));
         assertEquals(0, countForOrder("sqs-failure-order"));
         awaitApproximateMessages(queues().deadLetterQueueUrl(), 1);
+        awaitCounter("pricing.workflow.deliveries", "outcome", "dead_lettered", 1);
+        awaitGauge("pricing.workflow.backlog.dead_lettered_executions", 1.0);
+        assertNoWorkflowIdentifierTags();
+    }
+
+    private void awaitCounter(String name, String tagKey, String tagValue, double expected) {
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            double count = meterRegistry.find(name).tag(tagKey, tagValue).counter().count();
+            assertEquals(expected, count);
+        });
+    }
+
+    private void awaitTimer(String name, String tagKey, String tagValue) {
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            var search = meterRegistry.find(name);
+            if (tagKey != null) {
+                search = search.tag(tagKey, tagValue);
+            }
+            assertTrue(search.timer().count() > 0);
+        });
+    }
+
+    private void awaitGauge(String name, double expected) {
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(
+                () -> assertEquals(expected, meterRegistry.find(name).gauge().value()));
+    }
+
+    private void assertNoWorkflowIdentifierTags() {
+        Set<String> forbiddenTags = Set.of("tenantId", "executionId", "eventId");
+        List<Meter> workflowMeters =
+                meterRegistry.getMeters().stream()
+                        .filter(meter -> meter.getId().getName().startsWith("pricing.workflow."))
+                        .toList();
+        assertTrue(!workflowMeters.isEmpty());
+        for (Meter meter : workflowMeters) {
+            assertTrue(
+                    meter.getId().getTags().stream()
+                            .noneMatch(tag -> forbiddenTags.contains(tag.getKey())));
+        }
     }
 
     private JsonNode submit(String tenantId, String idempotencyKey, OrderContext order)
