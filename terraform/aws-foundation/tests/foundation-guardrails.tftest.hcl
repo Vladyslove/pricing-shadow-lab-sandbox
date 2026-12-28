@@ -236,3 +236,130 @@ run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
     error_message = "The configured EKS admin role must receive cluster-scoped access."
   }
 }
+
+run "workflow_sqs_is_disabled_by_default" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+    github_oidc_provider_arn   = ""
+    eks_admin_cidr             = "203.0.113.42/32"
+    eks_admin_role_arn         = "arn:aws:iam::123456789012:role/pricing-lab-eks-admin"
+    enable_github_actions_role = false
+    enable_eks                 = true
+    enable_workflow_sqs        = false
+  }
+
+  assert {
+    condition = (
+      length(aws_sqs_queue.workflow) == 0 &&
+      length(aws_sqs_queue.workflow_dead_letter) == 0 &&
+      length(aws_iam_role.workflow_sqs) == 0 &&
+      length(aws_eks_pod_identity_association.workflow_sqs) == 0
+    )
+    error_message = "Workflow SQS resources must be disabled unless explicitly enabled."
+  }
+}
+
+run "workflow_sqs_uses_a_bounded_dlq_and_namespace_scoped_pod_identity" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+    github_oidc_provider_arn   = ""
+    eks_admin_cidr             = "203.0.113.42/32"
+    eks_admin_role_arn         = "arn:aws:iam::123456789012:role/pricing-lab-eks-admin"
+    enable_github_actions_role = false
+    enable_eks                 = true
+    enable_workflow_sqs        = true
+  }
+
+  assert {
+    condition = (
+      aws_sqs_queue.workflow[0].name == "pricing-lab-workflows" &&
+      aws_sqs_queue.workflow[0].visibility_timeout_seconds == 60 &&
+      aws_sqs_queue.workflow[0].sqs_managed_sse_enabled
+    )
+    error_message = "The source queue must be encrypted and use the worker visibility timeout."
+  }
+
+  assert {
+    condition = (
+      aws_sqs_queue.workflow_dead_letter[0].name == "pricing-lab-workflows-dead-letter" &&
+      aws_sqs_queue.workflow_dead_letter[0].message_retention_seconds == 1209600
+    )
+    error_message = "The DLQ must retain failed workflow messages for fourteen days."
+  }
+
+  assert {
+    condition = (
+      jsondecode(aws_sqs_queue.workflow[0].redrive_policy).deadLetterTargetArn ==
+      aws_sqs_queue.workflow_dead_letter[0].arn &&
+      jsondecode(aws_sqs_queue.workflow[0].redrive_policy).maxReceiveCount == "5"
+    )
+    error_message = "The source queue must redrive after the configured five receives."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role.workflow_sqs[0].name == "pricing-lab-platform-workflow-sqs" &&
+      strcontains(
+        aws_iam_role.workflow_sqs[0].assume_role_policy,
+        "pods.eks.amazonaws.com"
+      ) &&
+      strcontains(
+        aws_iam_role.workflow_sqs[0].assume_role_policy,
+        "pricing-shadow-lab"
+      )
+    )
+    error_message = "The queue role must trust the scoped EKS Pod Identity service account."
+  }
+
+  assert {
+    condition = (
+      toset(jsondecode(aws_iam_role_policy.workflow_sqs[0].policy).Statement[0].Action)
+      == toset([
+        "sqs:ChangeMessageVisibility",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:ReceiveMessage",
+        "sqs:SendMessage"
+      ]) &&
+      jsondecode(aws_iam_role_policy.workflow_sqs[0].policy).Statement[0].Resource
+      == aws_sqs_queue.workflow[0].arn
+    )
+    error_message = "The app role must access only required actions on the source queue."
+  }
+
+  assert {
+    condition = (
+      aws_eks_pod_identity_association.workflow_sqs["pricing-dev"].service_account
+      == "pricing-shadow-lab" &&
+      aws_eks_pod_identity_association.workflow_sqs["pricing-stage"].service_account
+      == "pricing-shadow-lab" &&
+      aws_eks_pod_identity_association.workflow_sqs["pricing-dev"].role_arn
+      == aws_iam_role.workflow_sqs[0].arn
+    )
+    error_message = "Both namespaces must bind the app service account to the queue role."
+  }
+}
+
+run "workflow_sqs_cannot_be_enabled_without_eks" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+    github_oidc_provider_arn   = ""
+    enable_github_actions_role = false
+    enable_eks                 = false
+    enable_workflow_sqs        = true
+  }
+
+  expect_failures = [var.enable_workflow_sqs]
+}

@@ -440,6 +440,52 @@ run "eks_storage_permissions_are_scoped" {
 
   assert {
     condition = anytrue([
+      for statement in jsondecode(
+        aws_iam_policy.terraform_apply_workflow_sqs.policy
+      ).Statement :
+      statement.Sid == "ManageWorkflowSqsQueues" &&
+      contains(statement.Action, "sqs:CreateQueue") &&
+      contains(statement.Action, "sqs:SetQueueAttributes") &&
+      statement.Resource == [
+        "arn:aws:sqs:eu-north-1:123456789012/pricing-lab-workflows",
+        "arn:aws:sqs:eu-north-1:123456789012/pricing-lab-workflows-dead-letter"
+      ]
+    ])
+    error_message = "The apply role must manage only the named workflow queues."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(
+        aws_iam_policy.terraform_apply_workflow_sqs.policy
+      ).Statement :
+      statement.Sid == "ManageWorkflowSqsPodIdentity" &&
+      contains(statement.Action, "eks:CreatePodIdentityAssociation") &&
+      contains(statement.Action, "eks:DeletePodIdentityAssociation") &&
+      statement.Resource == [
+        "arn:aws:eks:eu-north-1:123456789012:cluster/pricing-lab-platform",
+        "arn:aws:eks:eu-north-1:123456789012:podidentityassociation/pricing-lab-platform/*"
+      ]
+    ])
+    error_message = "Workflow Pod Identity management must be scoped to the EKS cluster."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(
+        aws_iam_policy.terraform_apply_workflow_sqs.policy
+      ).Statement :
+      statement.Sid == "PassWorkflowSqsRoleToPods" &&
+      contains(statement.Action, "iam:PassRole") &&
+      statement.Resource ==
+      "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs" &&
+      statement.Condition.StringEquals["iam:PassedToService"] == "pods.eks.amazonaws.com"
+    ])
+    error_message = "Only the workflow SQS role may be passed to EKS Pod Identity."
+  }
+
+  assert {
+    condition = anytrue([
       for statement in jsondecode(aws_iam_role_policy.terraform_plan.policy).Statement :
       statement.Sid == "ReadEksRolesAndKey" &&
       contains(
