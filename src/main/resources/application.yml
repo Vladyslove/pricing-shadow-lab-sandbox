@@ -41,6 +41,9 @@ pricing:
     lease-duration-seconds: ${PRICING_OUTBOX_LEASE_DURATION_SECONDS:30}
     send-timeout-seconds: ${PRICING_OUTBOX_SEND_TIMEOUT_SECONDS:10}
   workflow:
+    telemetry:
+      backlog-refresh-ms: ${PRICING_WORKFLOW_BACKLOG_REFRESH_MS:30000}
+      backlog-initial-delay-ms: ${PRICING_WORKFLOW_BACKLOG_INITIAL_DELAY_MS:0}
     sqs:
       enabled: ${PRICING_WORKFLOW_SQS_ENABLED:false}
       region: ${AWS_REGION:eu-north-1}

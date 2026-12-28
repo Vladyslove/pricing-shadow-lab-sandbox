@@ -75,6 +75,7 @@ import tools.jackson.databind.ObjectMapper;
                 "pricing.workflow.sqs.max-messages=5",
                 "pricing.workflow.sqs.access-key=test",
                 "pricing.workflow.sqs.secret-key=test",
+                "pricing.workflow.telemetry.backlog-refresh-ms=1000",
                 "pricing.kafka.enabled=false",
                 "pricing.outbox.enabled=false"})
 @AutoConfigureMockMvc
@@ -180,8 +181,12 @@ class WorkflowSqsDeliveryIntegrationTest {
         awaitTimer("pricing.workflow.queue.age", null, null);
         awaitTimer("pricing.workflow.processing.duration", "outcome", "succeeded");
         awaitTimer("pricing.workflow.outbox.publish", "outcome", "published");
-        assertTrue(observedWorkflowOperations.contains("pricing.workflow.delivery"));
+        assertTrue(observedWorkflowOperations.contains("pricing.workflow.delivery.operation"));
         assertNoWorkflowIdentifierTags();
+        String prometheus =
+                mockMvc.perform(get("/actuator/prometheus")).andExpect(status().isOk()).andReturn()
+                        .getResponse().getContentAsString();
+        assertTrue(prometheus.contains("pricing_workflow_deliveries_total"));
 
         String outboxPayload = outboxPayload(executionId);
         sqsClient().sendMessage(
@@ -248,7 +253,15 @@ class WorkflowSqsDeliveryIntegrationTest {
     }
 
     private void assertNoWorkflowIdentifierTags() {
-        Set<String> forbiddenTags = Set.of("tenantId", "executionId", "eventId");
+        Set<String> forbiddenTags =
+                Set.of(
+                        "tenantId",
+                        "executionId",
+                        "eventId",
+                        "workflowType",
+                        "idempotencyKey",
+                        "orderId",
+                        "payload");
         List<Meter> workflowMeters =
                 meterRegistry.getMeters().stream()
                         .filter(meter -> meter.getId().getName().startsWith("pricing.workflow."))

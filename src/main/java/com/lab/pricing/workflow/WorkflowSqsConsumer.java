@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import io.micrometer.observation.Observation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -30,11 +31,12 @@ public class WorkflowSqsConsumer {
     private final ObjectMapper objectMapper;
     private final WorkflowMessageHandlerRegistry handlerRegistry;
     private final WorkflowCompletionService completionService;
+    private final WorkflowTelemetry telemetry;
 
     public WorkflowSqsConsumer(SqsClient sqsClient,
             WorkflowSqsConfiguration.WorkflowSqsSettings settings, ObjectMapper objectMapper,
             WorkflowMessageHandlerRegistry handlerRegistry,
-            WorkflowCompletionService completionService) {
+            WorkflowCompletionService completionService, WorkflowTelemetry telemetry) {
         this.sqsClient = Objects.requireNonNull(sqsClient, "sqsClient must not be null");
         this.settings = Objects.requireNonNull(settings, "settings must not be null");
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
@@ -42,6 +44,7 @@ public class WorkflowSqsConsumer {
                 Objects.requireNonNull(handlerRegistry, "handlerRegistry must not be null");
         this.completionService =
                 Objects.requireNonNull(completionService, "completionService must not be null");
+        this.telemetry = Objects.requireNonNull(telemetry, "telemetry must not be null");
     }
 
     @Scheduled(fixedDelayString = "${pricing.workflow.sqs.poll-interval-ms:1000}")
@@ -62,43 +65,85 @@ public class WorkflowSqsConsumer {
     }
 
     private void process(Message message) {
-        WorkflowTransportEvent event;
+        Observation observation = telemetry.startDeliveryObservation();
+        WorkflowTelemetry.DeliveryOutcome outcome = WorkflowTelemetry.DeliveryOutcome.FAILED;
         try {
-            event = objectMapper.readValue(message.body(), WorkflowTransportEvent.class);
-        } catch (RuntimeException exception) {
-            LOGGER.error("Workflow SQS message envelope is invalid.", exception);
-            return;
-        }
-        try {
+            WorkflowTransportEvent event;
+            try {
+                event = objectMapper.readValue(message.body(), WorkflowTransportEvent.class);
+            } catch (RuntimeException exception) {
+                LOGGER.error("Workflow SQS message envelope is invalid.", exception);
+                return;
+            }
             WorkflowDeliveryDecision decision =
                     completionService.begin(event, deliveryCount(message), Instant.now());
             switch (decision.action()) {
-                case ALREADY_PROCESSED, SUCCEEDED -> delete(message);
-                case DEAD_LETTERED -> {
-                    // Leave the message unacknowledged for the queue redrive policy.
+                case ALREADY_PROCESSED -> {
+                    delete(message);
+                    outcome = WorkflowTelemetry.DeliveryOutcome.DUPLICATE;
                 }
-                case BUSY, DEFERRED -> defer(message, decision.nextAttemptAt());
-                case STARTED -> handle(message, event, decision.attemptCount());
+                case SUCCEEDED -> {
+                    delete(message);
+                    outcome = WorkflowTelemetry.DeliveryOutcome.SUCCEEDED;
+                }
+                case DEAD_LETTERED -> {
+                    outcome = WorkflowTelemetry.DeliveryOutcome.DEAD_LETTERED;
+                }
+                case BUSY -> {
+                    defer(message, decision.nextAttemptAt());
+                    outcome = WorkflowTelemetry.DeliveryOutcome.BUSY;
+                }
+                case DEFERRED -> {
+                    defer(message, decision.nextAttemptAt());
+                    outcome = WorkflowTelemetry.DeliveryOutcome.DEFERRED;
+                }
+                case STARTED -> {
+                    telemetry.recordDelivery(WorkflowTelemetry.DeliveryOutcome.STARTED);
+                    if (decision.attemptCount() == 1) {
+                        telemetry.recordQueueAge(
+                                Objects.requireNonNull(
+                                        decision.queueAge(),
+                                        "started delivery must include queue age"));
+                    }
+                    outcome = handle(message, event, decision.attemptCount());
+                }
             }
         } catch (SdkException exception) {
+            observation.error(exception);
             throw exception;
         } catch (RuntimeException exception) {
+            observation.error(exception);
             LOGGER.error("Workflow SQS message processing failed.", exception);
+        } finally {
+            telemetry.recordDelivery(outcome);
+            observation.lowCardinalityKeyValue("outcome", outcome.metricValue());
+            observation.stop();
         }
     }
 
-    private void handle(Message message, WorkflowTransportEvent event, int attemptCount) {
+    private WorkflowTelemetry.DeliveryOutcome handle(
+            Message message,
+            WorkflowTransportEvent event,
+            int attemptCount) {
+        Instant processingStartedAt = Instant.now();
+        boolean completed;
         try {
             WorkflowMessageHandler handler = handlerRegistry.handlerFor(event.workflowType());
             WorkflowHandlerResult result = handler.prepare(event);
-            if (completionService.complete(event, attemptCount, result)
-                    || completionService.isProcessed(event.eventId())) {
-                delete(message);
+            completed = completionService.complete(event, attemptCount, result);
+            if (!completed && !completionService.isProcessed(event.eventId())) {
+                telemetry.recordProcessing(
+                        Duration.between(processingStartedAt, Instant.now()),
+                        WorkflowTelemetry.ProcessingOutcome.FAILED);
+                return WorkflowTelemetry.DeliveryOutcome.FAILED;
             }
         } catch (RuntimeException exception) {
             WorkflowDeliveryDecision decision =
                     completionService
                             .fail(event, attemptCount, failureCode(exception), Instant.now());
+            telemetry.recordProcessing(
+                    Duration.between(processingStartedAt, Instant.now()),
+                    WorkflowTelemetry.ProcessingOutcome.FAILED);
             if (decision.action() == WorkflowDeliveryDecision.Action.DEFERRED) {
                 defer(message, decision.nextAttemptAt());
             }
@@ -107,7 +152,18 @@ public class WorkflowSqsConsumer {
                     event.eventId(),
                     attemptCount,
                     exception);
+            if (decision.action() == WorkflowDeliveryDecision.Action.DEAD_LETTERED) {
+                return WorkflowTelemetry.DeliveryOutcome.DEAD_LETTERED;
+            }
+            return WorkflowTelemetry.DeliveryOutcome.FAILED;
         }
+        telemetry.recordProcessing(
+                Duration.between(processingStartedAt, Instant.now()),
+                WorkflowTelemetry.ProcessingOutcome.SUCCEEDED);
+        delete(message);
+        return completed
+                ? WorkflowTelemetry.DeliveryOutcome.SUCCEEDED
+                : WorkflowTelemetry.DeliveryOutcome.DUPLICATE;
     }
 
     private int deliveryCount(Message message) {
