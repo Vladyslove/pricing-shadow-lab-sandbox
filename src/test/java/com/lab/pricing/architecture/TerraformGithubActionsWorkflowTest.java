@@ -36,9 +36,13 @@ class TerraformGithubActionsWorkflowTest {
         assertTrue(workflow.contains("workflow_dispatch:"));
         assertTrue(workflow.contains("inputs.enable_eks"));
         assertTrue(workflow.contains("inputs.allow_eks_destroy"));
+        assertTrue(workflow.contains("inputs.enable_workflow_sqs"));
+        assertTrue(workflow.contains("inputs.allow_workflow_sqs_destroy"));
         assertTrue(workflow.contains("vars.AWS_EKS_ADMIN_CIDR"));
         assertTrue(workflow.contains("vars.AWS_EKS_ADMIN_ROLE_ARN"));
         assertTrue(workflow.contains("TF_VAR_enable_eks"));
+        assertTrue(workflow.contains("TF_VAR_enable_workflow_sqs"));
+        assertTrue(workflow.contains("plan deletes workflow SQS resources"));
         assertTrue(workflow.contains("plan deletes EKS resources"));
         assertTrue(workflow.contains("terraform plan"));
         assertTrue(workflow.contains("terraform show -no-color"));

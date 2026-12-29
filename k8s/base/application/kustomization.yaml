@@ -4,3 +4,4 @@ resources:
   - config-map.yaml
   - pricing-shadow-lab-deployment.yaml
   - pricing-shadow-lab-service.yaml
+  - pricing-shadow-lab-service-account.yaml

@@ -38,3 +38,4 @@ roadmap milestone. These records do not imply production deployment.
 - [ADR 0032: Use SQS for independent workflow delivery](0032-sqs-workflow-transport.md)
 - [ADR 0033: Instrument workflow operations without setting premature SLOs](0033-workflow-operational-telemetry.md)
 - [ADR 0035: Test the price outbox against an ephemeral Kafka broker](0035-test-outbox-against-ephemeral-kafka.md)
+- [ADR 0036: Enable workflow SQS through EKS Pod Identity](0036-enable-workflow-sqs-through-eks-pod-identity.md)

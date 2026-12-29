@@ -1,6 +1,28 @@
 locals {
-  repository_name         = "${var.name_prefix}/pricing-shadow-lab"
-  eks_cluster_name        = "${var.name_prefix}-platform"
+  repository_name  = "${var.name_prefix}/pricing-shadow-lab"
+  eks_cluster_name = "${var.name_prefix}-platform"
+  workflow_namespace_by_environment = {
+    dev   = "pricing-dev"
+    stage = "pricing-stage"
+  }
+  workflow_sqs_role_arns = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:iam::%s:role/%s-workflow-sqs-%s",
+      data.aws_caller_identity.current.account_id,
+      local.eks_cluster_name,
+      environment
+    )
+  }
+  workflow_sqs_policy_arns = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:iam::%s:policy/%s-workflow-sqs-%s",
+      data.aws_caller_identity.current.account_id,
+      local.eks_cluster_name,
+      environment
+    )
+  }
   github_repository_parts = split("/", var.github_repository)
   eks_availability_zones = var.enable_eks ? slice(
     sort(data.aws_availability_zones.eks[0].names),
@@ -79,6 +101,9 @@ locals {
       }
     }]
   })
+}
+
+data "aws_caller_identity" "current" {
 }
 
 data "aws_availability_zones" "eks" {
@@ -435,5 +460,55 @@ resource "aws_eks_addon" "ebs_csi" {
     aws_eks_addon.pod_identity_agent,
     aws_iam_role_policy_attachment.eks_ebs_csi,
     aws_eks_node_group.platform
+  ]
+}
+
+resource "aws_sqs_queue" "workflow_dead_letter" {
+  for_each = var.enable_workflow_sqs ? local.workflow_namespace_by_environment : {}
+
+  name                      = "${var.name_prefix}-workflows-${each.key}-dead-letter"
+  message_retention_seconds = 1209600
+  sqs_managed_sse_enabled   = true
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Dead-letter queue for durable workflows"
+  }
+}
+
+resource "aws_sqs_queue" "workflow" {
+  for_each = var.enable_workflow_sqs ? local.workflow_namespace_by_environment : {}
+
+  name                       = "${var.name_prefix}-workflows-${each.key}"
+  message_retention_seconds  = 345600
+  visibility_timeout_seconds = 60
+  sqs_managed_sse_enabled    = true
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.workflow_dead_letter[each.key].arn
+    maxReceiveCount     = "5"
+  })
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Independent durable workflow delivery"
+  }
+}
+
+resource "aws_eks_pod_identity_association" "workflow_sqs" {
+  for_each = var.enable_workflow_sqs ? local.workflow_namespace_by_environment : {}
+
+  cluster_name    = local.eks_cluster_name
+  namespace       = each.value
+  service_account = "pricing-shadow-lab"
+  role_arn        = local.workflow_sqs_role_arns[each.key]
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Workflow SQS access for the pricing API"
+  }
+
+  depends_on = [
+    aws_eks_addon.pod_identity_agent,
+    aws_sqs_queue.workflow
   ]
 }

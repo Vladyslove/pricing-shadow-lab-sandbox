@@ -189,19 +189,22 @@ keyed by event ID prevents duplicate SQS deliveries from persisting the result
 twice.
 
 Handler failures are retried with bounded jittered delay through SQS message
-visibility. Configure the queue's redrive policy with `maxReceiveCount=5` and a
-dead-letter queue; the worker marks an execution dead-lettered on its terminal
-attempt and leaves the message for SQS to move to the DLQ. The outbox publisher
-has its own bounded retry and a database dead-letter/replay service. Queue URLs
-are supplied through `PRICING_WORKFLOW_SQS_QUEUE_URL`; no AWS queue is created
-by the application or this lab phase. Local integration tests use a temporary
-LocalStack SQS emulator, not AWS.
+visibility. Configure each environment's queue with `maxReceiveCount=5` and
+its own dead-letter queue; the worker marks an execution dead-lettered on its
+terminal attempt and leaves the message for SQS to move to that DLQ. Dev and
+stage queues and Pod Identity roles are isolated from each other. The outbox
+publisher has its own bounded retry and a database dead-letter/replay service.
+Queue URLs come from the matching environment ConfigMap. No AWS queue is
+created by the application or this code-only phase. Local integration tests use
+a temporary LocalStack SQS emulator, not AWS.
 
-SQS transport is off by default and has no EKS wiring. Kafka remains the
-price-update event stream and is not used for workflow jobs. The API remains
-`ClusterIP`-only; `tenantId` is a caller-supplied idempotency/data-scope value,
-not an authenticated identity. Do not expose this endpoint publicly without
-authentication and tenant identity from a verified principal.
+SQS transport remains off by default. Optional EKS queue/DLQ and Pod Identity
+manifests/Terraform are now defined but have not been applied or enabled. Kafka
+remains the price-update event stream and is not used for workflow jobs. The
+API remains `ClusterIP`-only; `tenantId` is a caller-supplied
+idempotency/data-scope value, not an authenticated identity. Do not expose
+this endpoint publicly without authentication and tenant identity from a
+verified principal.
 
 Never commit credentials, real customer data, database dumps, Terraform state,
 or generated plans.
@@ -265,6 +268,10 @@ and sampled OpenTelemetry observations. Import the
 and follow the [workflow operations runbook](docs/runbooks/workflow-operations.md)
 when a Prometheus-compatible data source is available. The dashboard reports
 SLIs only; numeric workflow SLOs wait for a measured local load baseline.
+
+The EKS SQS delivery path is opt-in and remains disabled in dev/stage. Its
+queue/DLQ, Pod Identity, Terraform workflow gates, and prerequisites are
+documented in [`docs/runbooks/workflow-sqs-eks.md`](docs/runbooks/workflow-sqs-eks.md).
 
 ## Optional AWS Exercise
 

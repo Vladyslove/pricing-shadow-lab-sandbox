@@ -17,3 +17,19 @@ output "terraform_apply_role_arn" {
   description = "OIDC role for environment-approved Terraform applies."
   value       = aws_iam_role.terraform_apply.arn
 }
+
+output "workflow_sqs_role_arns" {
+  description = "Bootstrap-managed environment-scoped EKS Pod Identity role ARNs."
+  value = {
+    for environment, role in aws_iam_role.workflow_sqs :
+    environment => role.arn
+  }
+}
+
+output "workflow_sqs_managed_policy_arns" {
+  description = "Bootstrap-managed fixed SQS permission policy ARNs."
+  value = {
+    for environment, policy in aws_iam_policy.workflow_sqs :
+    environment => policy.arn
+  }
+}

@@ -125,7 +125,7 @@ public class WorkflowCompletionService {
 
         UUID resultReference =
                 Objects.requireNonNull(result.persist(), "result reference must not be null");
-        Instant completedAt = Instant.now();
+        Instant completedAt = notBefore(Instant.now(), running.updatedAt());
         if (!inboxRepository
                 .record(event.eventId(), event.executionId(), resultReference, completedAt)) {
             throw new IllegalStateException("Workflow inbox event was already recorded.");
@@ -159,7 +159,7 @@ public class WorkflowCompletionService {
         }
         WorkflowExecution failed =
                 running.fail(
-                        failedAt,
+                        notBefore(failedAt, running.updatedAt()),
                         failureCode,
                         backoff,
                         ThreadLocalRandom.current().nextDouble());
@@ -206,6 +206,12 @@ public class WorkflowCompletionService {
             WorkflowExecution execution) {
         return new WorkflowDeliveryDecision(action, execution.attemptCount(),
                 execution.nextAttemptAt());
+    }
+
+    private static Instant notBefore(Instant timestamp, Instant floor) {
+        Objects.requireNonNull(timestamp, "timestamp must not be null");
+        Objects.requireNonNull(floor, "floor must not be null");
+        return timestamp.isBefore(floor) ? floor : timestamp;
     }
 
     private PersistedWorkflowExecution lockExecution(WorkflowTransportEvent event) {

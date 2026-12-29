@@ -12,6 +12,7 @@ spec:
       labels:
         app: pricing-shadow-lab
     spec:
+      serviceAccountName: pricing-shadow-lab
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

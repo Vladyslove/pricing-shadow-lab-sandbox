@@ -80,6 +80,17 @@ variable "enable_eks" {
   default     = false
 }
 
+variable "enable_workflow_sqs" {
+  description = "Create the opt-in workflow SQS queues and EKS Pod Identity access."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.enable_workflow_sqs || var.enable_eks
+    error_message = "enable_workflow_sqs requires enable_eks."
+  }
+}
+
 variable "eks_vpc_cidr" {
   description = "CIDR block for the short-lived public-subnet EKS demo VPC."
   type        = string

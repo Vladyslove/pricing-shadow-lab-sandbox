@@ -32,3 +32,31 @@ output "eks_node_group_arn" {
   description = "Single-node managed node group ARN; null unless explicitly enabled."
   value       = try(aws_eks_node_group.platform[0].arn, null)
 }
+
+output "workflow_sqs_queue_urls" {
+  description = "Workflow source queue URLs by environment; empty unless enabled."
+  value = {
+    for environment, queue in aws_sqs_queue.workflow : environment => queue.url
+  }
+}
+
+output "workflow_sqs_dead_letter_queue_urls" {
+  description = "Workflow DLQ URLs by environment; empty unless enabled."
+  value = {
+    for environment, queue in aws_sqs_queue.workflow_dead_letter :
+    environment => queue.url
+  }
+}
+
+output "workflow_sqs_role_arns" {
+  description = "Pre-provisioned EKS Pod Identity role ARNs by environment."
+  value = {
+    for environment, role_arn in local.workflow_sqs_role_arns :
+    environment => role_arn
+  }
+}
+
+output "workflow_sqs_managed_policy_arns" {
+  description = "Pre-provisioned workflow SQS policy ARNs by environment."
+  value       = local.workflow_sqs_policy_arns
+}

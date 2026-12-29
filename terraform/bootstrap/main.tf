@@ -67,7 +67,61 @@ locals {
     local.account_id,
     local.eks_cluster_name
   )
-  eks_ebs_csi_role_arn = "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-ebs-csi"
+  workflow_namespace_by_environment = {
+    dev   = "pricing-dev"
+    stage = "pricing-stage"
+  }
+  workflow_sqs_queue_arns_by_environment = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:sqs:%s:%s:%s-workflows-%s",
+      var.aws_region,
+      local.account_id,
+      var.name_prefix,
+      environment
+    )
+  }
+  workflow_sqs_dead_letter_queue_arns_by_environment = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:sqs:%s:%s:%s-workflows-%s-dead-letter",
+      var.aws_region,
+      local.account_id,
+      var.name_prefix,
+      environment
+    )
+  }
+  workflow_sqs_queue_arns = flatten([
+    for environment in keys(local.workflow_namespace_by_environment) : [
+      local.workflow_sqs_queue_arns_by_environment[environment],
+      local.workflow_sqs_dead_letter_queue_arns_by_environment[environment]
+    ]
+  ])
+  workflow_sqs_role_arns_by_environment = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:iam::%s:role/%s-workflow-sqs-%s",
+      local.account_id,
+      local.eks_cluster_name,
+      environment
+    )
+  }
+  workflow_sqs_role_arns = values(local.workflow_sqs_role_arns_by_environment)
+  workflow_sqs_policy_arns_by_environment = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:iam::%s:policy/%s-workflow-sqs-%s",
+      local.account_id,
+      local.eks_cluster_name,
+      environment
+    )
+  }
+  workflow_sqs_policy_arns = values(local.workflow_sqs_policy_arns_by_environment)
+  eks_ebs_csi_role_arn = format(
+    "arn:aws:iam::%s:role/%s-ebs-csi",
+    local.account_id,
+    local.eks_cluster_name
+  )
   eks_ebs_csi_policy_arn = (
     "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
   )
@@ -193,6 +247,7 @@ locals {
         Effect = "Allow"
         Action = [
           "iam:GetRole",
+          "iam:GetRolePolicy",
           "iam:GetPolicy",
           "iam:GetPolicyVersion",
           "iam:ListAttachedRolePolicies",
@@ -206,12 +261,24 @@ locals {
         Resource = concat(
           local.eks_role_arns,
           local.eks_managed_policy_arns,
-          [
-            local.eks_ebs_csi_role_arn,
-            local.eks_ebs_csi_policy_arn
-          ],
+          [local.eks_ebs_csi_role_arn],
+          local.workflow_sqs_role_arns,
+          local.workflow_sqs_policy_arns,
+          [local.eks_ebs_csi_policy_arn],
           ["arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"]
         )
+      },
+      {
+        Sid      = "ListWorkflowSqsQueues"
+        Effect   = "Allow"
+        Action   = ["sqs:ListQueues"]
+        Resource = "*"
+      },
+      {
+        Sid      = "ReadWorkflowSqsQueues"
+        Effect   = "Allow"
+        Action   = ["sqs:GetQueueAttributes", "sqs:GetQueueUrl", "sqs:ListQueueTags"]
+        Resource = local.workflow_sqs_queue_arns
       },
       {
         Sid      = "ReadCallerIdentity"
@@ -845,4 +912,151 @@ resource "aws_iam_policy" "terraform_apply_eks_addons" {
 resource "aws_iam_role_policy_attachment" "terraform_apply_eks_addons" {
   role       = aws_iam_role.terraform_apply.name
   policy_arn = aws_iam_policy.terraform_apply_eks_addons.arn
+}
+
+resource "aws_iam_policy" "terraform_apply_workflow_sqs" {
+  name        = "${var.name_prefix}-github-terraform-apply-workflow-sqs"
+  description = "Scoped workflow SQS and EKS Pod Identity permissions."
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ManageWorkflowSqsQueues"
+        Effect = "Allow"
+        Action = [
+          "sqs:CreateQueue",
+          "sqs:DeleteQueue",
+          "sqs:GetQueueAttributes",
+          "sqs:GetQueueUrl",
+          "sqs:ListQueueTags",
+          "sqs:SetQueueAttributes",
+          "sqs:TagQueue",
+          "sqs:UntagQueue"
+        ]
+        Resource = local.workflow_sqs_queue_arns
+      },
+      {
+        Sid      = "ListWorkflowSqsQueues"
+        Effect   = "Allow"
+        Action   = ["sqs:ListQueues"]
+        Resource = "*"
+      },
+      {
+        Sid    = "ManageWorkflowSqsPodIdentity"
+        Effect = "Allow"
+        Action = [
+          "eks:CreatePodIdentityAssociation",
+          "eks:DeletePodIdentityAssociation",
+          "eks:DescribePodIdentityAssociation",
+          "eks:ListPodIdentityAssociations",
+          "eks:TagResource",
+          "eks:UntagResource"
+        ]
+        Resource = [
+          local.eks_cluster_arn,
+          local.eks_pod_identity_association_arn
+        ]
+      },
+      {
+        Sid      = "ReadWorkflowSqsRoleAttachments"
+        Effect   = "Allow"
+        Action   = ["iam:GetRole", "iam:ListAttachedRolePolicies"]
+        Resource = local.workflow_sqs_role_arns
+      },
+      {
+        Sid    = "AttachApprovedWorkflowSqsPolicies"
+        Effect = "Allow"
+        Action = [
+          "iam:AttachRolePolicy",
+          "iam:DetachRolePolicy"
+        ]
+        Resource = local.workflow_sqs_role_arns
+        Condition = {
+          ArnEquals = {
+            "iam:PolicyARN" = local.workflow_sqs_policy_arns
+          }
+        }
+      },
+      {
+        Sid      = "PassWorkflowSqsRoleToPods"
+        Effect   = "Allow"
+        Action   = ["iam:PassRole"]
+        Resource = local.workflow_sqs_role_arns
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = "pods.eks.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_apply_workflow_sqs" {
+  role       = aws_iam_role.terraform_apply.name
+  policy_arn = aws_iam_policy.terraform_apply_workflow_sqs.arn
+}
+
+resource "aws_iam_role" "workflow_sqs" {
+  for_each = local.workflow_namespace_by_environment
+
+  name = "${local.eks_cluster_name}-workflow-sqs-${each.key}"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "pods.eks.amazonaws.com"
+      }
+      Action = [
+        "sts:AssumeRole",
+        "sts:TagSession"
+      ]
+      Condition = {
+        StringEquals = {
+          "aws:RequestTag/eks-cluster-name"           = local.eks_cluster_name
+          "aws:RequestTag/kubernetes-namespace"       = each.value
+          "aws:RequestTag/kubernetes-service-account" = "pricing-shadow-lab"
+        }
+      }
+    }]
+  })
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Workflow SQS access for the ${each.key} pricing API"
+  }
+}
+
+resource "aws_iam_policy" "workflow_sqs" {
+  for_each = local.workflow_namespace_by_environment
+
+  name        = "${local.eks_cluster_name}-workflow-sqs-${each.key}"
+  description = "Read and publish workflow messages for the ${each.key} API."
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "sqs:ChangeMessageVisibility",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:ReceiveMessage",
+        "sqs:SendMessage"
+      ]
+      Resource = local.workflow_sqs_queue_arns_by_environment[each.key]
+    }]
+  })
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Workflow SQS access for the ${each.key} pricing API"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "workflow_sqs" {
+  for_each = local.workflow_namespace_by_environment
+
+  role       = aws_iam_role.workflow_sqs[each.key].name
+  policy_arn = aws_iam_policy.workflow_sqs[each.key].arn
 }

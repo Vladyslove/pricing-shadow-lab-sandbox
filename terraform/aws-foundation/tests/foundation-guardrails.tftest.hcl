@@ -1,4 +1,12 @@
 mock_provider "aws" {
+  mock_data "aws_caller_identity" {
+    defaults = {
+      account_id = "123456789012"
+      arn        = "arn:aws:iam::123456789012:root"
+      user_id    = "AID123456789012"
+    }
+  }
+
   mock_data "aws_availability_zones" {
     defaults = {
       names = ["eu-north-1a", "eu-north-1b"]
@@ -235,4 +243,133 @@ run "enabled_eks_uses_allowlisted_admin_access_and_one_node_group" {
     )
     error_message = "The configured EKS admin role must receive cluster-scoped access."
   }
+}
+
+run "workflow_sqs_is_disabled_by_default" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+    github_oidc_provider_arn   = ""
+    eks_admin_cidr             = "203.0.113.42/32"
+    eks_admin_role_arn         = "arn:aws:iam::123456789012:role/pricing-lab-eks-admin"
+    enable_github_actions_role = false
+    enable_eks                 = true
+    enable_workflow_sqs        = false
+  }
+
+  assert {
+    condition = (
+      length(aws_sqs_queue.workflow) == 0 &&
+      length(aws_sqs_queue.workflow_dead_letter) == 0 &&
+      length(aws_eks_pod_identity_association.workflow_sqs) == 0
+    )
+    error_message = "Workflow SQS resources must be disabled unless explicitly enabled."
+  }
+}
+
+run "workflow_sqs_uses_a_bounded_dlq_and_namespace_scoped_pod_identity" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+    github_oidc_provider_arn   = ""
+    eks_admin_cidr             = "203.0.113.42/32"
+    eks_admin_role_arn         = "arn:aws:iam::123456789012:role/pricing-lab-eks-admin"
+    enable_github_actions_role = false
+    enable_eks                 = true
+    enable_workflow_sqs        = true
+  }
+
+  override_resource {
+    target          = aws_sqs_queue.workflow
+    override_during = plan
+    values = {
+      arn = "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows"
+    }
+  }
+
+  override_resource {
+    target          = aws_sqs_queue.workflow_dead_letter
+    override_during = plan
+    values = {
+      arn = "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows-dead-letter"
+    }
+  }
+
+  override_resource {
+    target          = aws_iam_role.eks_cluster
+    override_during = plan
+    values = {
+      arn = "arn:aws:iam::123456789012:role/pricing-lab-platform-cluster"
+    }
+  }
+
+  assert {
+    condition = (
+      aws_sqs_queue.workflow["dev"].name == "pricing-lab-workflows-dev" &&
+      aws_sqs_queue.workflow["stage"].name == "pricing-lab-workflows-stage" &&
+      aws_sqs_queue.workflow["dev"].visibility_timeout_seconds == 60 &&
+      aws_sqs_queue.workflow["dev"].sqs_managed_sse_enabled
+    )
+    error_message = "Dev and stage must have separate encrypted workflow queues."
+  }
+
+  assert {
+    condition = (
+      aws_sqs_queue.workflow_dead_letter["dev"].name
+      == "pricing-lab-workflows-dev-dead-letter" &&
+      aws_sqs_queue.workflow_dead_letter["stage"].name
+      == "pricing-lab-workflows-stage-dead-letter" &&
+      aws_sqs_queue.workflow_dead_letter["dev"].message_retention_seconds == 1209600
+    )
+    error_message = "Each environment must have a fourteen-day workflow DLQ."
+  }
+
+  assert {
+    condition = (
+      jsondecode(aws_sqs_queue.workflow["dev"].redrive_policy).deadLetterTargetArn
+      == aws_sqs_queue.workflow_dead_letter["dev"].arn &&
+      jsondecode(aws_sqs_queue.workflow["stage"].redrive_policy).deadLetterTargetArn
+      == aws_sqs_queue.workflow_dead_letter["stage"].arn &&
+      jsondecode(aws_sqs_queue.workflow["dev"].redrive_policy).maxReceiveCount == "5"
+    )
+    error_message = "Each source queue must redrive to its environment-specific DLQ."
+  }
+
+  assert {
+    condition = (
+      aws_eks_pod_identity_association.workflow_sqs["dev"].service_account
+      == "pricing-shadow-lab" &&
+      aws_eks_pod_identity_association.workflow_sqs["dev"].namespace == "pricing-dev" &&
+      aws_eks_pod_identity_association.workflow_sqs["dev"].role_arn
+      == "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs-dev" &&
+      aws_eks_pod_identity_association.workflow_sqs["stage"].service_account
+      == "pricing-shadow-lab" &&
+      aws_eks_pod_identity_association.workflow_sqs["stage"].namespace == "pricing-stage" &&
+      aws_eks_pod_identity_association.workflow_sqs["stage"].role_arn
+      == "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs-stage"
+    )
+    error_message = "Each namespace must bind to its pre-provisioned, scoped role."
+  }
+}
+
+run "workflow_sqs_cannot_be_enabled_without_eks" {
+  command = plan
+
+  variables {
+    aws_region                 = "eu-north-1"
+    name_prefix                = "pricing-lab"
+    github_repository          = "Vladyslove/pricing-shadow-lab-sandbox"
+    github_oidc_provider_arn   = ""
+    enable_github_actions_role = false
+    enable_eks                 = false
+    enable_workflow_sqs        = true
+  }
+
+  expect_failures = [var.enable_workflow_sqs]
 }

@@ -22,5 +22,7 @@ spec:
       kind: PersistentVolumeClaim
     - group: ""
       kind: Service
+    - group: ""
+      kind: ServiceAccount
     - group: apps
       kind: Deployment

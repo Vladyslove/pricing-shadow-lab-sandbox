@@ -224,11 +224,38 @@ class GitOpsPromotionManifestTest {
         assertEquals(1, clusterWhitelist.size());
         assertEquals("", asMap(clusterWhitelist.getFirst()).get("group"));
         assertEquals("Namespace", asMap(clusterWhitelist.getFirst()).get("kind"));
-        assertEquals(4, namespaceWhitelist.size());
+        assertEquals(5, namespaceWhitelist.size());
         assertTrue(allowsResource(namespaceWhitelist, "", "ConfigMap"));
         assertTrue(allowsResource(namespaceWhitelist, "", "Service"));
+        assertTrue(allowsResource(namespaceWhitelist, "", "ServiceAccount"));
         assertTrue(allowsResource(namespaceWhitelist, "", "PersistentVolumeClaim"));
         assertTrue(allowsResource(namespaceWhitelist, "apps", "Deployment"));
+    }
+
+    @Test
+    void workflowSqsServiceAccountIsAllowedButFeatureRemainsDisabled() throws IOException {
+        Map<?, ?> serviceAccount =
+                readYaml("k8s/base/application/pricing-shadow-lab-service-account.yaml");
+        Map<?, ?> deployment = readYaml("k8s/base/application/pricing-shadow-lab-deployment.yaml");
+        Map<?, ?> project = readYaml("k8s/cluster/pricing-lab-services-project.yaml");
+        Map<?, ?> devConfig = readYaml("k8s/overlays/dev/api/config-map.yaml");
+        Map<?, ?> stageConfig = readYaml("k8s/overlays/stage/api/config-map.yaml");
+        Map<?, ?> deploymentSpec =
+                asMap(asMap(asMap(deployment.get("spec")).get("template")).get("spec"));
+        List<?> namespaceWhitelist =
+                (List<?>) asMap(project.get("spec")).get("namespaceResourceWhitelist");
+
+        assertEquals("pricing-shadow-lab", asMap(serviceAccount.get("metadata")).get("name"));
+        assertEquals("pricing-shadow-lab", deploymentSpec.get("serviceAccountName"));
+        assertTrue(allowsResource(namespaceWhitelist, "", "ServiceAccount"));
+        assertEquals("false", asMap(devConfig.get("data")).get("PRICING_WORKFLOW_SQS_ENABLED"));
+        assertEquals("false", asMap(stageConfig.get("data")).get("PRICING_WORKFLOW_SQS_ENABLED"));
+        assertEquals(
+                "https://sqs.eu-north-1.amazonaws.com/780462501942/pricing-lab-workflows-dev",
+                asMap(devConfig.get("data")).get("PRICING_WORKFLOW_SQS_QUEUE_URL"));
+        assertEquals(
+                "https://sqs.eu-north-1.amazonaws.com/780462501942/pricing-lab-workflows-stage",
+                asMap(stageConfig.get("data")).get("PRICING_WORKFLOW_SQS_QUEUE_URL"));
     }
 
     @Test

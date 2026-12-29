@@ -128,6 +128,12 @@ production system or client.
 5. **AWS/GitOps deployment** — add only the VPC/worker/networking needed for
    the chosen exercise, keep Plan visible and Apply approval-gated, and
    time-box disposable EKS/Argo CD resources.
+
+   **Phase 56 result (code only):** Added opt-in SQS Standard/DLQ Terraform,
+   an app-scoped EKS Pod Identity role for the existing API Deployment,
+   disabled-by-default dev/stage configuration, and a separate queue-destroy
+   confirmation. The existing EKS cluster and queue were inspected read-only.
+   No Terraform plan/apply, image push, or Argo sync was performed. See ADR 0036.
 6. **Tooling-neutral observability** — retain OpenTelemetry/Prometheus
    instrumentation, use Grafana Cloud for application metrics, and CloudWatch
    for AWS infrastructure signals. ADR 0022.
