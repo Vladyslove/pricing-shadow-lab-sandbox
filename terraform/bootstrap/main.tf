@@ -67,29 +67,61 @@ locals {
     local.account_id,
     local.eks_cluster_name
   )
+  workflow_namespace_by_environment = {
+    dev   = "pricing-dev"
+    stage = "pricing-stage"
+  }
+  workflow_sqs_queue_arns_by_environment = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:sqs:%s:%s:%s-workflows-%s",
+      var.aws_region,
+      local.account_id,
+      var.name_prefix,
+      environment
+    )
+  }
+  workflow_sqs_dead_letter_queue_arns_by_environment = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:sqs:%s:%s:%s-workflows-%s-dead-letter",
+      var.aws_region,
+      local.account_id,
+      var.name_prefix,
+      environment
+    )
+  }
   workflow_sqs_queue_arns = flatten([
-    for environment in ["dev", "stage"] : [
-      format(
-        "arn:aws:sqs:%s:%s:%s-workflows-%s",
-        var.aws_region,
-        local.account_id,
-        var.name_prefix,
-        environment
-      ),
-      format(
-        "arn:aws:sqs:%s:%s:%s-workflows-%s-dead-letter",
-        var.aws_region,
-        local.account_id,
-        var.name_prefix,
-        environment
-      )
+    for environment in keys(local.workflow_namespace_by_environment) : [
+      local.workflow_sqs_queue_arns_by_environment[environment],
+      local.workflow_sqs_dead_letter_queue_arns_by_environment[environment]
     ]
   ])
-  workflow_sqs_role_arns = [
-    for environment in ["dev", "stage"] :
-    "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-workflow-sqs-${environment}"
-  ]
-  eks_ebs_csi_role_arn = "arn:aws:iam::${local.account_id}:role/${local.eks_cluster_name}-ebs-csi"
+  workflow_sqs_role_arns_by_environment = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:iam::%s:role/%s-workflow-sqs-%s",
+      local.account_id,
+      local.eks_cluster_name,
+      environment
+    )
+  }
+  workflow_sqs_role_arns = values(local.workflow_sqs_role_arns_by_environment)
+  workflow_sqs_policy_arns_by_environment = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:iam::%s:policy/%s-workflow-sqs-%s",
+      local.account_id,
+      local.eks_cluster_name,
+      environment
+    )
+  }
+  workflow_sqs_policy_arns = values(local.workflow_sqs_policy_arns_by_environment)
+  eks_ebs_csi_role_arn = format(
+    "arn:aws:iam::%s:role/%s-ebs-csi",
+    local.account_id,
+    local.eks_cluster_name
+  )
   eks_ebs_csi_policy_arn = (
     "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
   )
@@ -231,6 +263,7 @@ locals {
           local.eks_managed_policy_arns,
           [local.eks_ebs_csi_role_arn],
           local.workflow_sqs_role_arns,
+          local.workflow_sqs_policy_arns,
           [local.eks_ebs_csi_policy_arn],
           ["arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"]
         )
@@ -925,31 +958,24 @@ resource "aws_iam_policy" "terraform_apply_workflow_sqs" {
         ]
       },
       {
-        Sid      = "CreateTaggedWorkflowSqsRole"
+        Sid      = "ReadWorkflowSqsRoleAttachments"
         Effect   = "Allow"
-        Action   = ["iam:CreateRole"]
+        Action   = ["iam:GetRole", "iam:ListAttachedRolePolicies"]
         Resource = local.workflow_sqs_role_arns
-        Condition = {
-          StringEquals = {
-            "aws:RequestTag/ManagedBy" = "Terraform"
-          }
-        }
       },
       {
-        Sid    = "ManageWorkflowSqsRole"
+        Sid    = "AttachApprovedWorkflowSqsPolicies"
         Effect = "Allow"
         Action = [
-          "iam:DeleteRole",
-          "iam:DeleteRolePolicy",
-          "iam:GetRole",
-          "iam:GetRolePolicy",
-          "iam:ListRolePolicies",
-          "iam:PutRolePolicy",
-          "iam:TagRole",
-          "iam:UntagRole",
-          "iam:UpdateAssumeRolePolicy"
+          "iam:AttachRolePolicy",
+          "iam:DetachRolePolicy"
         ]
         Resource = local.workflow_sqs_role_arns
+        Condition = {
+          ArnEquals = {
+            "iam:PolicyARN" = local.workflow_sqs_policy_arns
+          }
+        }
       },
       {
         Sid      = "PassWorkflowSqsRoleToPods"
@@ -969,4 +995,68 @@ resource "aws_iam_policy" "terraform_apply_workflow_sqs" {
 resource "aws_iam_role_policy_attachment" "terraform_apply_workflow_sqs" {
   role       = aws_iam_role.terraform_apply.name
   policy_arn = aws_iam_policy.terraform_apply_workflow_sqs.arn
+}
+
+resource "aws_iam_role" "workflow_sqs" {
+  for_each = local.workflow_namespace_by_environment
+
+  name = "${local.eks_cluster_name}-workflow-sqs-${each.key}"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "pods.eks.amazonaws.com"
+      }
+      Action = [
+        "sts:AssumeRole",
+        "sts:TagSession"
+      ]
+      Condition = {
+        StringEquals = {
+          "aws:RequestTag/eks-cluster-name"           = local.eks_cluster_name
+          "aws:RequestTag/kubernetes-namespace"       = each.value
+          "aws:RequestTag/kubernetes-service-account" = "pricing-shadow-lab"
+        }
+      }
+    }]
+  })
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Workflow SQS access for the ${each.key} pricing API"
+  }
+}
+
+resource "aws_iam_policy" "workflow_sqs" {
+  for_each = local.workflow_namespace_by_environment
+
+  name        = "${local.eks_cluster_name}-workflow-sqs-${each.key}"
+  description = "Read and publish workflow messages for the ${each.key} API."
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "sqs:ChangeMessageVisibility",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:ReceiveMessage",
+        "sqs:SendMessage"
+      ]
+      Resource = local.workflow_sqs_queue_arns_by_environment[each.key]
+    }]
+  })
+
+  tags = {
+    ManagedBy = "Terraform"
+    Purpose   = "Workflow SQS access for the ${each.key} pricing API"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "workflow_sqs" {
+  for_each = local.workflow_namespace_by_environment
+
+  role       = aws_iam_role.workflow_sqs[each.key].name
+  policy_arn = aws_iam_policy.workflow_sqs[each.key].arn
 }

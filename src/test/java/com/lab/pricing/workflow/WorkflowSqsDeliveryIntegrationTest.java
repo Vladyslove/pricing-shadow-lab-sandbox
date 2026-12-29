@@ -1,10 +1,10 @@
 package com.lab.pricing.workflow;
 
+import static org.mockito.Mockito.doAnswer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,7 +33,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -214,11 +216,34 @@ class WorkflowSqsDeliveryIntegrationTest {
     @Test
     void redrivesRepeatedHandlerFailuresAndMarksTheWorkflowDeadLettered() throws Exception {
         OrderContext order = order("sqs-failure-order");
-        doThrow(new IllegalStateException("Pricing engine unavailable.")).when(pricingEngineClient)
-                .calculate(any(OrderContext.class));
+        CountDownLatch handlerStarted = new CountDownLatch(1);
+        CountDownLatch allowHandlerFailure = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            handlerStarted.countDown();
+            try {
+                if (!allowHandlerFailure.await(10, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Timed out waiting to fail the test handler.");
+                }
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Test handler was interrupted.", exception);
+            }
+            throw new IllegalStateException("Pricing engine unavailable.");
+        }).when(pricingEngineClient).calculate(any(OrderContext.class));
 
         JsonNode accepted = submit("tenant-sqs", "sqs-failure", order);
         UUID executionId = UUID.fromString(accepted.path("executionId").asText());
+        try {
+            assertTrue(handlerStarted.await(10, TimeUnit.SECONDS));
+            int updated = jdbcTemplate.update("""
+                    UPDATE workflow_execution
+                    SET updated_at = CURRENT_TIMESTAMP + INTERVAL '1 second'
+                    WHERE execution_id = ? AND status = 'RUNNING'
+                    """, executionId);
+            assertEquals(1, updated);
+        } finally {
+            allowHandlerFailure.countDown();
+        }
         awaitStatus(executionId, "DEAD_LETTERED");
 
         assertEquals("WORKFLOW_HANDLER_FAILED", failureCode(executionId));

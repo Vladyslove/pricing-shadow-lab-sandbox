@@ -27,6 +27,12 @@ Terraform/GitOps path. AWS access was restored to account `780462501942` in
   and `GetQueueAttributes` on that environment's source queue only. Trust EKS
   Pod Identity only for the `pricing-shadow-lab` service account in its matching
   namespace on the named cluster.
+- Create these roles and fixed customer-managed queue policies in the protected
+  bootstrap root, not in the GitHub-driven foundation root. The GitHub Terraform
+  Apply role may attach/detach only the two approved policy ARNs and pass only
+  the two fixed roles to `pods.eks.amazonaws.com`; it cannot create roles,
+  change their trust, write inline policies, or create/update managed policy
+  versions.
 - Associate each role with the existing EKS Pod Identity Agent in its namespace.
   Add the named ServiceAccount to the base API manifests and allow only that
   namespace-scoped resource in the existing Argo CD AppProject.
@@ -55,7 +61,14 @@ Terraform/GitOps path. AWS access was restored to account `780462501942` in
   measured here.
 - The bootstrap policy update is a prerequisite before GitHub's protected
   Terraform apply role can manage these resources. Its own policy change must
-  be reviewed separately.
+  be reviewed separately. Bootstrap-managed app role trust and managed policy
+  documents are the security boundary and are not mutable by the ordinary
+  GitHub Terraform Apply role.
+- A security review identified that allowing the GitHub Apply role to write
+  inline policies or update the workflow role trust would permit privilege
+  escalation. The implementation therefore keeps app roles and fixed
+  customer-managed policies in the bootstrap root and limits the GitHub Apply
+  role to attaching/detaching only the two approved policy ARNs.
 - The integration remains disabled until an operator verifies the target
   account, queue URLs, Pod Identity associations, and deployment plan.
 

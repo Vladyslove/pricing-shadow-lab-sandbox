@@ -5,6 +5,24 @@ locals {
     dev   = "pricing-dev"
     stage = "pricing-stage"
   }
+  workflow_sqs_role_arns = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:iam::%s:role/%s-workflow-sqs-%s",
+      data.aws_caller_identity.current.account_id,
+      local.eks_cluster_name,
+      environment
+    )
+  }
+  workflow_sqs_policy_arns = {
+    for environment in keys(local.workflow_namespace_by_environment) :
+    environment => format(
+      "arn:aws:iam::%s:policy/%s-workflow-sqs-%s",
+      data.aws_caller_identity.current.account_id,
+      local.eks_cluster_name,
+      environment
+    )
+  }
   github_repository_parts = split("/", var.github_repository)
   eks_availability_zones = var.enable_eks ? slice(
     sort(data.aws_availability_zones.eks[0].names),
@@ -83,6 +101,9 @@ locals {
       }
     }]
   })
+}
+
+data "aws_caller_identity" "current" {
 }
 
 data "aws_availability_zones" "eks" {
@@ -473,65 +494,13 @@ resource "aws_sqs_queue" "workflow" {
   }
 }
 
-resource "aws_iam_role" "workflow_sqs" {
-  for_each = var.enable_workflow_sqs ? local.workflow_namespace_by_environment : {}
-
-  name = "${local.eks_cluster_name}-workflow-sqs-${each.key}"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Principal = {
-        Service = "pods.eks.amazonaws.com"
-      }
-      Action = [
-        "sts:AssumeRole",
-        "sts:TagSession"
-      ]
-      Condition = {
-        StringEquals = {
-          "aws:RequestTag/eks-cluster-name"           = local.eks_cluster_name
-          "aws:RequestTag/kubernetes-namespace"       = each.value
-          "aws:RequestTag/kubernetes-service-account" = "pricing-shadow-lab"
-        }
-      }
-    }]
-  })
-
-  tags = {
-    ManagedBy = "Terraform"
-    Purpose   = "Workflow SQS access for the ${each.key} pricing API"
-  }
-}
-
-resource "aws_iam_role_policy" "workflow_sqs" {
-  for_each = var.enable_workflow_sqs ? local.workflow_namespace_by_environment : {}
-
-  name = "${local.eks_cluster_name}-workflow-sqs-${each.key}-queue-access"
-  role = aws_iam_role.workflow_sqs[each.key].id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "sqs:ChangeMessageVisibility",
-        "sqs:DeleteMessage",
-        "sqs:GetQueueAttributes",
-        "sqs:ReceiveMessage",
-        "sqs:SendMessage"
-      ]
-      Resource = aws_sqs_queue.workflow[each.key].arn
-    }]
-  })
-}
-
 resource "aws_eks_pod_identity_association" "workflow_sqs" {
   for_each = var.enable_workflow_sqs ? local.workflow_namespace_by_environment : {}
 
   cluster_name    = local.eks_cluster_name
   namespace       = each.value
   service_account = "pricing-shadow-lab"
-  role_arn        = aws_iam_role.workflow_sqs[each.key].arn
+  role_arn        = local.workflow_sqs_role_arns[each.key]
 
   tags = {
     ManagedBy = "Terraform"
@@ -540,6 +509,6 @@ resource "aws_eks_pod_identity_association" "workflow_sqs" {
 
   depends_on = [
     aws_eks_addon.pod_identity_agent,
-    aws_iam_role_policy.workflow_sqs
+    aws_sqs_queue.workflow
   ]
 }

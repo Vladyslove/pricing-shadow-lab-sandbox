@@ -1,4 +1,12 @@
 mock_provider "aws" {
+  mock_data "aws_caller_identity" {
+    defaults = {
+      account_id = "123456789012"
+      arn        = "arn:aws:iam::123456789012:root"
+      user_id    = "AID123456789012"
+    }
+  }
+
   mock_data "aws_availability_zones" {
     defaults = {
       names = ["eu-north-1a", "eu-north-1b"]
@@ -256,7 +264,6 @@ run "workflow_sqs_is_disabled_by_default" {
     condition = (
       length(aws_sqs_queue.workflow) == 0 &&
       length(aws_sqs_queue.workflow_dead_letter) == 0 &&
-      length(aws_iam_role.workflow_sqs) == 0 &&
       length(aws_eks_pod_identity_association.workflow_sqs) == 0
     )
     error_message = "Workflow SQS resources must be disabled unless explicitly enabled."
@@ -291,14 +298,6 @@ run "workflow_sqs_uses_a_bounded_dlq_and_namespace_scoped_pod_identity" {
     override_during = plan
     values = {
       arn = "arn:aws:sqs:eu-north-1:123456789012:pricing-lab-workflows-dead-letter"
-    }
-  }
-
-  override_resource {
-    target          = aws_iam_role.workflow_sqs
-    override_during = plan
-    values = {
-      arn = "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs"
     }
   }
 
@@ -344,46 +343,18 @@ run "workflow_sqs_uses_a_bounded_dlq_and_namespace_scoped_pod_identity" {
 
   assert {
     condition = (
-      aws_iam_role.workflow_sqs["dev"].name
-      == "pricing-lab-platform-workflow-sqs-dev" &&
-      aws_iam_role.workflow_sqs["stage"].name
-      == "pricing-lab-platform-workflow-sqs-stage" &&
-      strcontains(
-        aws_iam_role.workflow_sqs["dev"].assume_role_policy,
-        "pricing-dev"
-      ) &&
-      strcontains(
-        aws_iam_role.workflow_sqs["stage"].assume_role_policy,
-        "pricing-stage"
-      )
-    )
-    error_message = "Each service account must have an environment-specific Pod Identity role."
-  }
-
-  assert {
-    condition = (
-      jsondecode(aws_iam_role_policy.workflow_sqs["dev"].policy).Statement[0].Resource
-      == aws_sqs_queue.workflow["dev"].arn &&
-      jsondecode(aws_iam_role_policy.workflow_sqs["stage"].policy).Statement[0].Resource
-      == aws_sqs_queue.workflow["stage"].arn
-    )
-    error_message = "Each environment role must access only its own source queue."
-  }
-
-  assert {
-    condition = (
       aws_eks_pod_identity_association.workflow_sqs["dev"].service_account
       == "pricing-shadow-lab" &&
       aws_eks_pod_identity_association.workflow_sqs["dev"].namespace == "pricing-dev" &&
       aws_eks_pod_identity_association.workflow_sqs["dev"].role_arn
-      == aws_iam_role.workflow_sqs["dev"].arn &&
+      == "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs-dev" &&
       aws_eks_pod_identity_association.workflow_sqs["stage"].service_account
       == "pricing-shadow-lab" &&
       aws_eks_pod_identity_association.workflow_sqs["stage"].namespace == "pricing-stage" &&
       aws_eks_pod_identity_association.workflow_sqs["stage"].role_arn
-      == aws_iam_role.workflow_sqs["stage"].arn
+      == "arn:aws:iam::123456789012:role/pricing-lab-platform-workflow-sqs-stage"
     )
-    error_message = "Both namespaces must bind the app service account to the queue role."
+    error_message = "Each namespace must bind to its pre-provisioned, scoped role."
   }
 }
 

@@ -457,6 +457,64 @@ run "eks_storage_permissions_are_scoped" {
   }
 
   assert {
+    condition = alltrue([
+      for environment in ["dev", "stage"] :
+      strcontains(
+        aws_iam_role.workflow_sqs[environment].assume_role_policy,
+        local.workflow_namespace_by_environment[environment]
+      ) &&
+      strcontains(
+        aws_iam_role.workflow_sqs[environment].assume_role_policy,
+        "pricing-shadow-lab"
+      ) &&
+      toset(jsondecode(aws_iam_policy.workflow_sqs[environment].policy).Statement[0].Action)
+      == toset([
+        "sqs:ChangeMessageVisibility",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:ReceiveMessage",
+        "sqs:SendMessage"
+      ]) &&
+      jsondecode(aws_iam_policy.workflow_sqs[environment].policy).Statement[0].Resource
+      == local.workflow_sqs_queue_arns_by_environment[environment]
+    ])
+    error_message = "Bootstrap-owned trust and queue policies must remain environment-scoped."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for statement in jsondecode(
+        aws_iam_policy.terraform_apply_workflow_sqs.policy
+        ).Statement : [
+        for action in statement.Action :
+        !contains([
+          "iam:CreateRole",
+          "iam:CreatePolicy",
+          "iam:CreatePolicyVersion",
+          "iam:PutRolePolicy",
+          "iam:DeleteRolePolicy",
+          "iam:UpdateAssumeRolePolicy",
+          "iam:SetDefaultPolicyVersion"
+        ], action)
+      ]
+    ]))
+    error_message = "The GitHub apply role must not rewrite app role trust or permissions."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(
+        aws_iam_policy.terraform_apply_workflow_sqs.policy
+      ).Statement :
+      statement.Sid == "AttachApprovedWorkflowSqsPolicies" &&
+      contains(statement.Action, "iam:AttachRolePolicy") &&
+      contains(statement.Action, "iam:DetachRolePolicy") &&
+      statement.Condition.ArnEquals["iam:PolicyARN"] == local.workflow_sqs_policy_arns
+    ])
+    error_message = "The apply role may attach only the bootstrap-approved managed policies."
+  }
+
+  assert {
     condition = anytrue([
       for statement in jsondecode(
         aws_iam_policy.terraform_apply_workflow_sqs.policy
@@ -488,6 +546,66 @@ run "eks_storage_permissions_are_scoped" {
       statement.Condition.StringEquals["iam:PassedToService"] == "pods.eks.amazonaws.com"
     ])
     error_message = "Only the workflow SQS role may be passed to EKS Pod Identity."
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in jsondecode(
+        aws_iam_policy.terraform_apply_workflow_sqs.policy
+      ).Statement :
+      alltrue([
+        for action in statement.Action :
+        !contains([
+          "iam:CreateRole",
+          "iam:CreatePolicy",
+          "iam:CreatePolicyVersion",
+          "iam:PutRolePolicy",
+          "iam:DeleteRolePolicy",
+          "iam:UpdateAssumeRolePolicy",
+          "iam:SetDefaultPolicyVersion"
+        ], action)
+      ])
+    ])
+    error_message = "The Terraform apply policy must not rewrite app role trust or permissions."
+  }
+
+  assert {
+    condition = alltrue([
+      for environment in ["dev", "stage"] :
+      strcontains(
+        aws_iam_role.workflow_sqs[environment].assume_role_policy,
+        local.workflow_namespace_by_environment[environment]
+      ) &&
+      strcontains(
+        aws_iam_role.workflow_sqs[environment].assume_role_policy,
+        "pricing-shadow-lab"
+      ) &&
+      toset(
+        jsondecode(aws_iam_policy.workflow_sqs[environment].policy).Statement[0].Action
+        ) == toset([
+          "sqs:ChangeMessageVisibility",
+          "sqs:DeleteMessage",
+          "sqs:GetQueueAttributes",
+          "sqs:ReceiveMessage",
+          "sqs:SendMessage"
+      ]) &&
+      jsondecode(aws_iam_policy.workflow_sqs[environment].policy)
+      .Statement[0].Resource == local.workflow_sqs_queue_arns_by_environment[environment]
+    ])
+    error_message = "Bootstrap-managed policies and trust must remain environment-scoped."
+  }
+
+  assert {
+    condition = anytrue([
+      for statement in jsondecode(
+        aws_iam_policy.terraform_apply_workflow_sqs.policy
+      ).Statement :
+      statement.Sid == "AttachApprovedWorkflowSqsPolicies" &&
+      contains(statement.Action, "iam:AttachRolePolicy") &&
+      contains(statement.Action, "iam:DetachRolePolicy") &&
+      statement.Condition.ArnEquals["iam:PolicyARN"] == local.workflow_sqs_policy_arns
+    ])
+    error_message = "Terraform apply may attach only the bootstrap-approved SQS policies."
   }
 
   assert {

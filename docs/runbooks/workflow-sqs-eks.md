@@ -22,6 +22,10 @@ guarantee.
   environment's source queue send/receive/delete/change-visibility/read-
   attributes operations. Neither role can access the other environment's
   queue or either DLQ.
+- Bootstrap owns the two fixed roles and managed permission policies. The
+  GitHub Terraform Apply role can attach/detach only these exact policy ARNs;
+  it cannot create roles, change role trust, write inline policies, or create
+  new managed-policy versions.
 - Both API namespaces use the same named Kubernetes ServiceAccount, each with
   an EKS Pod Identity association to its environment-specific role.
 - The Terraform dispatch defaults to SQS disabled and requires a separate
@@ -34,9 +38,12 @@ guarantee.
 
 1. Reconfirm `aws sts get-caller-identity --profile pricing-lab` returns account
    `780462501942` and `eu-north-1` is the intended region.
-2. Review and apply the bootstrap Terraform change that attaches the scoped
+2. Review the bootstrap plan: it creates fixed environment-specific app roles
+   and managed policies, and attaches the constrained
    `terraform_apply_workflow_sqs` policy to the protected GitHub Terraform
-   Apply role. The PR does not apply or expand that role.
+   Apply role. Apply this bootstrap plan only under a separately authorized,
+   trusted operator session. Save the resulting
+   `workflow_sqs_role_arns` and `workflow_sqs_managed_policy_arns` outputs.
 3. From `main`, run the protected Terraform plan with `enable_eks=true` and
    `enable_workflow_sqs=true`. Review every planned action; this is an existing
    state with an active cluster, so never use `enable_eks=false` as a default

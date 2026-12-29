@@ -49,8 +49,14 @@ output "workflow_sqs_dead_letter_queue_urls" {
 }
 
 output "workflow_sqs_role_arns" {
-  description = "EKS Pod Identity role ARNs by environment; empty unless enabled."
+  description = "Pre-provisioned EKS Pod Identity role ARNs by environment."
   value = {
-    for environment, role in aws_iam_role.workflow_sqs : environment => role.arn
+    for environment, role_arn in local.workflow_sqs_role_arns :
+    environment => role_arn
   }
+}
+
+output "workflow_sqs_managed_policy_arns" {
+  description = "Pre-provisioned workflow SQS policy ARNs by environment."
+  value       = local.workflow_sqs_policy_arns
 }
