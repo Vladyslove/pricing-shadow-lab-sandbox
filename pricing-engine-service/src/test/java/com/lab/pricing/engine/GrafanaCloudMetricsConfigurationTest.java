@@ -42,7 +42,7 @@ class GrafanaCloudMetricsConfigurationTest {
                             "pricing-engine",
                             environment.getProperty("spring.application.name"));
                     assertEquals(
-                            "health,metrics",
+                            "health,metrics,prometheus",
                             environment.getProperty("management.endpoints.web.exposure.include"));
                     assertEquals(
                             "true",

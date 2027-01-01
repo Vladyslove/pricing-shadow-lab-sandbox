@@ -1,0 +1,87 @@
+name: pricing-local-observability
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pricing
+      POSTGRES_USER: pricing
+      POSTGRES_PASSWORD: local-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pricing -d pricing"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pricing-engine:
+    image: pricing-engine:local-observability
+    build:
+      context: ..
+      dockerfile: Dockerfile.pricing-engine
+    environment:
+      OTEL_METRICS_ENABLED: "false"
+      OTEL_SERVICE_NAME: pricing-engine
+      OTEL_DEPLOYMENT_ENVIRONMENT: local
+    ports:
+      - "127.0.0.1:18081:8081"
+
+  pricing-shadow-lab:
+    image: pricing-shadow-lab:local-observability
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pricing-engine:
+        condition: service_started
+    environment:
+      PRICING_DB_URL: jdbc:postgresql://postgres:5432/pricing
+      PRICING_DB_USER: pricing
+      PRICING_DB_PASSWORD: local-only
+      PRICING_ENGINE_BASE_URL: http://pricing-engine:8081
+      PRICING_KAFKA_ENABLED: "false"
+      PRICING_WORKFLOW_SQS_ENABLED: "false"
+      OTEL_METRICS_ENABLED: "false"
+      OTEL_TRACING_ENABLED: "false"
+      OTEL_SERVICE_NAME: pricing-shadow-lab
+      OTEL_DEPLOYMENT_ENVIRONMENT: local
+    ports:
+      - "127.0.0.1:18080:8080"
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=24h
+    depends_on:
+      - pricing-shadow-lab
+      - pricing-engine
+    volumes:
+      - ./prometheus/local-prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:19090:9090"
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    depends_on:
+      - prometheus
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - type: bind
+        source: ./grafana/provisioning/datasources/prometheus.yml
+        target: /etc/grafana/provisioning/datasources/prometheus.yml
+        read_only: true
+      - type: bind
+        source: ./grafana/provisioning/dashboards/provider.yml
+        target: /etc/grafana/provisioning/dashboards/provider.yml
+        read_only: true
+      - type: bind
+        source: ./grafana/dashboards/local-application-dashboard.json
+        target: /var/lib/grafana/dashboards/local-application-dashboard.json
+        read_only: true
+    ports:
+      - "127.0.0.1:13000:3000"

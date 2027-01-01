@@ -2,7 +2,7 @@ FROM gradle:9.5.1-jdk21 AS build
 
 WORKDIR /workspace
 COPY . .
-RUN chmod +x gradlew && ./gradlew --no-daemon clean bootJar
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew && ./gradlew --no-daemon clean bootJar
 
 FROM eclipse-temurin:21-jre
 
