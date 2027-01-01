@@ -78,6 +78,18 @@ class PricingApiIntegrationTest {
                 .andExpect(jsonPath("$.data.priceCalculation.base.currency").value("EUR"));
     }
 
+    @Test
+    void malformedGraphQlCalculationIdReturnsSafeClientError() throws Exception {
+        String query = "{ priceCalculation(id: \"not-a-uuid\") { id } }";
+        String requestBody = objectMapper.writeValueAsString(Map.of("query", query));
+
+        mockMvc.perform(
+                post("/graphql").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.errors[0].message").value("Invalid price calculation ID."))
+                .andExpect(jsonPath("$.errors[0].extensions.classification").value("BAD_REQUEST"));
+    }
+
     private String persistExamplePrice() {
         Currency eur = Currency.getInstance("EUR");
         OrderContext order =
