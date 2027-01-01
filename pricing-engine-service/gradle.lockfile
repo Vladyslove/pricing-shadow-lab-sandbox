@@ -1,6 +1,7 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :pricing-engine-service:dependencies --write-locks
 biz.aQute.bnd:biz.aQute.bnd.annotation:7.1.0=compileClasspath,testCompileClasspath
 ch.qos.logback:logback-classic:1.6.8=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 ch.qos.logback:logback-core:1.6.8=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
@@ -14,6 +15,13 @@ io.micrometer:micrometer-core:1.18.1=compileClasspath,runtimeClasspath,testCompi
 io.micrometer:micrometer-jakarta9:1.18.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 io.micrometer:micrometer-observation:1.18.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 io.micrometer:micrometer-registry-otlp:1.18.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.micrometer:micrometer-registry-prometheus:1.18.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.prometheus:prometheus-metrics-config:1.10.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.prometheus:prometheus-metrics-core:1.10.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.prometheus:prometheus-metrics-exposition-formats:1.10.0=runtimeClasspath,testRuntimeClasspath
+io.prometheus:prometheus-metrics-exposition-textformats:1.10.0=runtimeClasspath,testRuntimeClasspath
+io.prometheus:prometheus-metrics-model:1.10.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.prometheus:prometheus-metrics-tracer-common:1.10.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 jakarta.activation:jakarta.activation-api:2.1.4=testCompileClasspath,testRuntimeClasspath
 jakarta.annotation:jakarta.annotation-api:3.0.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 jakarta.xml.bind:jakarta.xml.bind-api:4.0.5=testCompileClasspath,testRuntimeClasspath

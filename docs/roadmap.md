@@ -138,6 +138,13 @@ production system or client.
    instrumentation, use Grafana Cloud for application metrics, and CloudWatch
    for AWS infrastructure signals. ADR 0022.
 
+   **Phase 58 result (local-only):** Added a disposable Podman Compose stack
+   with PostgreSQL, API, pricing engine, Prometheus, and a provisioned Grafana
+   application dashboard. All host ports bind to loopback; app OTLP export,
+   tracing, and SQS remain disabled. The engine now exposes its own
+   `/actuator/prometheus` endpoint. No cloud resources or deployments changed.
+   See the [local observability runbook](runbooks/local-observability.md).
+
 ## H — Architecture Investigations
 
 These investigations are questions, not approved migrations. Rank them by

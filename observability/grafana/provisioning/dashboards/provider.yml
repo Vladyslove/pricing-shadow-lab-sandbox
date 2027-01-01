@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: Local application metrics
+    folder: Local
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
