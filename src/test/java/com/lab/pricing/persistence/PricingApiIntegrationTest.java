@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
 import java.util.Map;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -88,6 +89,24 @@ class PricingApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.errors[0].message").value("Invalid price calculation ID."))
                 .andExpect(jsonPath("$.errors[0].extensions.classification").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void rejectsGraphQlOperationsAboveTheComplexityLimit() throws Exception {
+        String calculationId = "00000000-0000-0000-0000-000000000001";
+        StringBuilder query = new StringBuilder("{");
+        for (int alias = 0; alias < 60; alias++) {
+            query.append(" calculation").append(alias).append(": priceCalculation(id: \"")
+                    .append(calculationId).append("\") { id }");
+        }
+        query.append('}');
+        String requestBody = objectMapper.writeValueAsString(Map.of("query", query.toString()));
+
+        mockMvc.perform(
+                post("/graphql").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+                .andExpect(status().isOk()).andExpect(
+                        jsonPath("$.errors[0].message").value(
+                                Matchers.containsString("maximum query complexity exceeded")));
     }
 
     private String persistExamplePrice() {
