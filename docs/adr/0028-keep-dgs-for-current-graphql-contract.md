@@ -28,9 +28,10 @@ review. No representative GraphQL workload or performance baseline exists.
   current implementation or adding another API stack.
 - Keep GraphQL and REST contracts distinct, as recorded in ADR 0006.
 - This decision does not authorize public exposure or a production rollout.
-  Before public exposure or adding collections/relationships, define and test
-  authentication and authorization, safe error mapping, query/alias budgets,
-  and schema compatibility checks.
+  Phase 57 maps malformed calculation IDs to a stable `BAD_REQUEST` error
+  without returning parser details or the submitted ID. Before public exposure
+  or adding collections/relationships, define and test authentication and
+  authorization, query/alias budgets, and schema compatibility checks.
 - Add DataLoader only if future resolver paths introduce repeated
   relationship lookups; it is not needed for the current DTO-only query.
 

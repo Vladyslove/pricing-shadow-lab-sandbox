@@ -281,6 +281,12 @@ compatibility checks. Add DataLoader only if relationship lookups require it.
 This review makes no runtime or deployment changes. See
 [ADR 0028](adr/0028-keep-dgs-for-current-graphql-contract.md).
 
+**Phase 57 result:** Malformed calculation UUIDs now return a stable
+`BAD_REQUEST` GraphQL error without exposing the parser exception or submitted
+ID. Valid GraphQL responses and the REST contract remain unchanged. This does
+not add authentication, query-resource limits, or schema compatibility checks;
+the endpoint remains internal-only.
+
 ### 7. Consider Go or Python only for a justified bounded service
 
 The existing API and pricing engine are Java services. Do not add a Go/Python

@@ -16,6 +16,12 @@ public class PriceCalculationDataFetcher {
 
     @DgsQuery
     public PriceCalculationView priceCalculation(@InputArgument String id) {
-        return queryService.find(UUID.fromString(id)).orElse(null);
+        UUID calculationId;
+        try {
+            calculationId = UUID.fromString(id);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidPriceCalculationIdException();
+        }
+        return queryService.find(calculationId).orElse(null);
     }
 }
