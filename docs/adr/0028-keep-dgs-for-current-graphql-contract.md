@@ -15,11 +15,11 @@ GraphQL error mapping. The application has no Spring Security dependency or
 explicit authorization layer. Current Kubernetes manifests expose the API
 through a `ClusterIP` Service, not a public ingress.
 
-Existing GraphQL tests cover the successful response shape, but not schema
-compatibility, authorization, malformed IDs, or error formatting. Focused
-Testcontainers tests were skipped because Docker was unavailable, so no
-runtime behavior beyond the source and test definitions was verified in this
-review. No representative GraphQL workload or performance baseline exists.
+At the initial review, GraphQL tests covered only the successful response
+shape. Phases 57 and 59 subsequently added malformed-ID error mapping and an
+operation-complexity limit, respectively. Authentication and schema
+compatibility are still absent. No representative GraphQL workload or
+performance baseline exists.
 
 ## Decision
 
@@ -27,11 +27,14 @@ review. No representative GraphQL workload or performance baseline exists.
   demonstrated limitation or measured benefit that justifies replacing the
   current implementation or adding another API stack.
 - Keep GraphQL and REST contracts distinct, as recorded in ADR 0006.
+- Phase 59 applies a GraphQL Java operation-complexity ceiling of 100. This is
+  a request bound, not an authenticated user quota or a production SLO; revisit
+  it if the schema or representative workload grows.
 - This decision does not authorize public exposure or a production rollout.
   Phase 57 maps malformed calculation IDs to a stable `BAD_REQUEST` error
   without returning parser details or the submitted ID. Before public exposure
   or adding collections/relationships, define and test authentication and
-  authorization, query/alias budgets, and schema compatibility checks.
+  authorization and schema compatibility checks.
 - Add DataLoader only if future resolver paths introduce repeated
   relationship lookups; it is not needed for the current DTO-only query.
 
