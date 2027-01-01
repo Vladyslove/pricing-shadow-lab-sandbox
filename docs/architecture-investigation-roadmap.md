@@ -287,6 +287,11 @@ ID. Valid GraphQL responses and the REST contract remain unchanged. This does
 not add authentication, query-resource limits, or schema compatibility checks;
 the endpoint remains internal-only.
 
+**Phase 59 result:** GraphQL Java now rejects operations whose computed query
+complexity exceeds 100, including wide alias-heavy lookups. The limit is a
+bounded request guard, not an authenticated quota or measured SLO. Authentication
+and schema compatibility checks remain open before public exposure.
+
 ### 7. Consider Go or Python only for a justified bounded service
 
 The existing API and pricing engine are Java services. Do not add a Go/Python
